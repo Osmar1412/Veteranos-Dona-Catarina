@@ -9,7 +9,7 @@
     <meta name="author" content="E.C. Vet. Dona Catarina">
     
     <!-- CSS Principal -->
-    <link rel="stylesheet" href="styles.css?v=17">
+    <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 
@@ -645,7 +645,7 @@
         <div class="card-modal-content">
             <button class="card-modal-close" id="card-modal-close">&times;</button>
             <h3>🖼️ Gerador de Card para WhatsApp</h3>
-            <p class="card-modal-subtitle">Personalize os dados abaixo para gerar a arte do confronto.</p>
+            <p class="card-modal-subtitle">Personalize os dados abaixo para gerar a arte do confronto ou do placar final.</p>
             
             <div class="card-modal-body">
                 <div class="card-preview-container">
@@ -658,18 +658,37 @@
                 <form class="card-generator-form" id="card-generator-form">
                     <div class="form-group-row">
                         <div class="form-group">
-                            <label for="card-type-input">Tipo de Jogo</label>
+                            <label for="card-type-input">Tipo de Card</label>
                             <select id="card-type-input">
-                                <option value="AMISTOSO">Amistoso</option>
-                                <option value="CAMPEONATO">Campeonato</option>
-                                <option value="TREINO">Treino</option>
-                                <option value="FESTIVAL">Festival</option>
+                                <option value="AMISTOSO">Amistoso (Confronto)</option>
+                                <option value="CAMPEONATO">Campeonato (Confronto)</option>
+                                <option value="TREINO">Treino (Confronto)</option>
+                                <option value="FESTIVAL">Festival (Confronto)</option>
+                                <option value="PLACAR">Placar Final (Resultado)</option>
                                 <option value="CANCELADO">Jogo Cancelado</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <label for="card-opponent-input">Adversário</label>
                             <input type="text" id="card-opponent-input" list="opponents-list" placeholder="Ex: Canela de Aço F.S." required>
+                        </div>
+                    </div>
+
+                    <!-- Campos de Placar Final (exibidos apenas quando Tipo = PLACAR) -->
+                    <div id="card-score-section" class="card-score-section" style="display: none;">
+                        <div class="form-group-row">
+                            <div class="form-group">
+                                <label for="card-home-score-input">Gols Dona Catarina</label>
+                                <input type="number" id="card-home-score-input" min="0" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="card-away-score-input">Gols Adversário</label>
+                                <input type="number" id="card-away-score-input" min="0" value="0">
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top: 0.75rem;">
+                            <label for="card-scorers-input">Gols / Artilheiros (Opcional)</label>
+                            <input type="text" id="card-scorers-input" placeholder="Ex: João (2), Carlos, Beto">
                         </div>
                     </div>
                     
@@ -680,7 +699,7 @@
                         </div>
                         <div class="form-group">
                             <label for="card-time-input">Horário</label>
-                            <input type="text" id="card-time-input" placeholder="Ex: AS 08:00" required>
+                            <input type="text" id="card-time-input" placeholder="Ex: 08:00" required>
                         </div>
                     </div>
                     
@@ -689,10 +708,10 @@
                         <input type="text" id="card-location-input" placeholder="Ex: CAMPO DA CERIM" required>
                     </div>
 
-                    <div class="form-row">
+                    <div class="form-row" id="card-departure-section">
                         <div class="form-group">
                             <label for="card-departure-loc-input">Local de Partida (Jogos Fora)</label>
-                            <input type="text" id="card-departure-loc-input" placeholder="Ex: BAR DO POSTO ou de bônus">
+                            <input type="text" id="card-departure-loc-input" placeholder="Ex: BAR DO POSTO ou deixe vazio">
                         </div>
                         <div class="form-group">
                             <label for="card-departure-time-input">Horário de Saída</label>
@@ -751,6 +770,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
     <!-- Script Principal -->
-    <script src="app.js?v=35"></script>
+    <script src="app.js?v=36"></script>
 </body>
 </html>

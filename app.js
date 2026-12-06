@@ -1936,11 +1936,13 @@ function renderAdminMatchesTable() {
         const row = document.createElement('tr');
         
         let statusLabel = '';
+        let cardBtnLabel = 'Card';
         if (match.status === 'cancelado' || match.cancelled) {
             const noteSuffix = match.cancelNote ? ` (${match.cancelNote})` : '';
             statusLabel = `<span class="badge-status-cancelled">Cancelado${noteSuffix}</span>`;
         } else if (match.played) {
             statusLabel = `<span style="color: var(--color-green-light); font-weight: bold;">Jogado (${match.homeScore} x ${match.awayScore})</span>`;
+            cardBtnLabel = 'Card Placar';
         } else {
             statusLabel = '<span style="color: #cbd5e0; background: rgba(255,255,255,0.05); padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">Agendado</span>';
         }
@@ -1953,7 +1955,7 @@ function renderAdminMatchesTable() {
             <td>${statusLabel}</td>
             <td>
                 <button class="btn-secondary btn-edit-match" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; font-weight: 600; margin-right: 0.3rem;" data-id="${match.id}">Editar</button>
-                <button class="btn-secondary btn-card-match" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; font-weight: 600; margin-right: 0.3rem; background: var(--color-gold-primary); color: #000; border-color: var(--color-gold-primary);" data-id="${match.id}">Card</button>
+                <button class="btn-secondary btn-card-match" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; font-weight: 600; margin-right: 0.3rem; background: var(--color-gold-primary); color: #000; border-color: var(--color-gold-primary);" data-id="${match.id}">${cardBtnLabel}</button>
                 <button class="btn-danger btn-delete-match" data-id="${match.id}">Remover</button>
             </td>
         `;
@@ -2879,16 +2881,161 @@ function drawGrungeText(ctx, text, x, y, font, fillColor, strokeColor, strokeWid
     ctx.globalCompositeOperation = 'source-over'; // Reseta operação de composição
 }
 
-// Função principal de desenho do Card no Canvas (Estilo Oficial e Idêntico à Referência do Usuário)
+// Desenha o ícone de bola de futebol minimalista para a faixa de artilheiros/gols
+function drawSoccerBallIcon(ctx, cx, cy, r) {
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = '#ffffff';
+    ctx.lineWidth = 1.8;
+
+    // Círculo externo da bola
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+    ctx.stroke();
+
+    // Pentágono central preenchido
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        const px = cx + Math.cos(angle) * (r * 0.42);
+        const py = cy + Math.sin(angle) * (r * 0.42);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Costuras ligando o pentágono central à borda
+    for (let i = 0; i < 5; i++) {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * (r * 0.42), cy + Math.sin(angle) * (r * 0.42));
+        ctx.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+// Desenha pincelada de rodapé com suporte a temas (verde padrão ou vermelho para cancelado)
+function drawCustomBrushBackground(ctx, x, y, width, height, isRed = false) {
+    if (!isRed) {
+        drawGreenBrushBackground(ctx, x, y, width, height);
+        return;
+    }
+    ctx.save();
+    const grad = ctx.createLinearGradient(x, 0, x + width, 0);
+    grad.addColorStop(0, 'rgba(185, 28, 28, 0)');
+    grad.addColorStop(0.15, 'rgba(185, 28, 28, 0.9)');
+    grad.addColorStop(0.5, 'rgba(153, 27, 27, 0.95)');
+    grad.addColorStop(0.85, 'rgba(185, 28, 28, 0.9)');
+    grad.addColorStop(1, 'rgba(185, 28, 28, 0)');
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y + height / 2);
+    for (let currX = x; currX <= x + width; currX += 20) {
+        const waveY = y + (Math.sin(currX * 0.1) * 3) + (Math.random() - 0.5) * 2;
+        ctx.lineTo(currX, waveY);
+    }
+    ctx.lineTo(x + width, y + height);
+    for (let currX = x + width; currX >= x; currX -= 20) {
+        const waveY = y + height + (Math.sin(currX * 0.1) * 3) + (Math.random() - 0.5) * 2;
+        ctx.lineTo(currX, waveY);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+// Desenha texto centralizado ajustando automaticamente a fonte para caber dentro de maxWidth
+function drawFittedCenterText(ctx, text, cx, cy, maxWidth, initialSize, minSize, weightStyle, fontFamily, fillColor) {
+    if (!text) return;
+    ctx.save();
+    let size = initialSize;
+    ctx.font = `${weightStyle} ${size}px ${fontFamily}`;
+    while (ctx.measureText(text).width > maxWidth && size > minSize) {
+        size--;
+        ctx.font = `${weightStyle} ${size}px ${fontFamily}`;
+    }
+
+    let displayText = text;
+    if (ctx.measureText(displayText).width > maxWidth) {
+        while (displayText.length > 3 && ctx.measureText(displayText + '...').width > maxWidth) {
+            displayText = displayText.slice(0, -1);
+        }
+        displayText += '...';
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = fillColor;
+    ctx.fillText(displayText, cx, cy);
+    ctx.restore();
+}
+
+// Desenha texto colorido dentro de uma faixa ajustando a fonte caso o texto seja longo
+function drawFittedColoredBannerText(ctx, text, x, y, maxWidth, initialSize, minSize, defaultColor, highlightColor, highlightPrefix = '') {
+    if (!text) return;
+    ctx.save();
+    let size = initialSize;
+    ctx.font = `bold ${size}px Montserrat, Arial, sans-serif`;
+    while (ctx.measureText(text).width > maxWidth && size > minSize) {
+        size--;
+        ctx.font = `bold ${size}px Montserrat, Arial, sans-serif`;
+    }
+
+    let displayText = text;
+    if (ctx.measureText(displayText).width > maxWidth) {
+        while (displayText.length > 3 && ctx.measureText(displayText + '...').width > maxWidth) {
+            displayText = displayText.slice(0, -1);
+        }
+        displayText += '...';
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
+    const words = displayText.split(' ');
+    let currentX = x;
+    words.forEach((word, index) => {
+        const isHighlighted = word.includes('/') || (highlightPrefix && index === 0 && word.toUpperCase() === highlightPrefix.toUpperCase());
+        ctx.fillStyle = isHighlighted ? highlightColor : defaultColor;
+        ctx.fillText(word, currentX, y);
+        currentX += ctx.measureText(word + ' ').width;
+    });
+    ctx.restore();
+}
+
+// Retorna mensagem padrão de rodapé com base no placar do jogo
+function getDefaultScoreFooter(homeScore, awayScore) {
+    const h = parseInt(homeScore, 10) || 0;
+    const a = parseInt(awayScore, 10) || 0;
+    if (h > a) return "GRANDE VITÓRIA! PARABÉNS RAPAZIADA!";
+    if (h === a) return "EMPATE DISPUTADO! PARABÉNS PELA ENTREGA!";
+    return "VALEU PELA ENTREGA, RAPAZIADA!";
+}
+
+// Função principal de desenho do Card no Canvas (Confronto, Placar Final ou Cancelado)
 async function generateMatchCardUrl(config) {
     const canvas = document.createElement('canvas');
     canvas.width = 600;
     canvas.height = 600;
     const ctx = canvas.getContext('2d');
 
-    const hasDeparture = config.departureLoc && config.departureTime;
-    const yStart = hasDeparture ? 315 : 335;
-    const bannerGap = 56;
+    const typeUpper = (config.type || 'AMISTOSO').toUpperCase();
+    const isScoreCard = typeUpper === 'PLACAR';
+    const isCardCancelled = typeUpper.includes('CANCELAD');
+
+    const homeScore = parseInt(config.homeScore, 10) || 0;
+    const awayScore = parseInt(config.awayScore, 10) || 0;
+    const isWin = isScoreCard && homeScore > awayScore;
+    const isDraw = isScoreCard && homeScore === awayScore;
+    const scorersText = (config.scorers || '').trim();
+    const hasScorers = isScoreCard && scorersText.length > 0;
+    const hasDeparture = !isScoreCard && Boolean(config.departureLoc && config.departureTime);
+
+    const yLogos = isScoreCard ? 226 : 235;
+    const rLogos = isScoreCard ? 56 : 65;
 
     // 1. Fundo do Estádio (Céu escuro degradê com neblina)
     const skyGrad = ctx.createLinearGradient(0, 0, 0, 600);
@@ -2900,24 +3047,32 @@ async function generateMatchCardUrl(config) {
     ctx.fillRect(0, 0, 600, 600);
 
     // 2. Backlight dourado atrás dos escudos para impacto visual premium
-    const yLogos = 235;
-    const logoGlow = ctx.createRadialGradient(300, yLogos, 10, 300, yLogos, 220);
-    logoGlow.addColorStop(0, 'rgba(212, 175, 55, 0.22)');
-    logoGlow.addColorStop(0.5, 'rgba(19, 117, 71, 0.12)');
+    const logoGlow = ctx.createRadialGradient(300, yLogos, 10, 300, yLogos, 230);
+    if (isWin) {
+        logoGlow.addColorStop(0, 'rgba(241, 196, 15, 0.30)');
+        logoGlow.addColorStop(0.5, 'rgba(19, 117, 71, 0.16)');
+    } else if (isCardCancelled) {
+        logoGlow.addColorStop(0, 'rgba(239, 68, 68, 0.22)');
+        logoGlow.addColorStop(0.5, 'rgba(127, 29, 29, 0.12)');
+    } else {
+        logoGlow.addColorStop(0, 'rgba(212, 175, 55, 0.22)');
+        logoGlow.addColorStop(0.5, 'rgba(19, 117, 71, 0.12)');
+    }
     logoGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = logoGlow;
     ctx.beginPath();
-    ctx.arc(300, yLogos, 220, 0, 2*Math.PI);
+    ctx.arc(300, yLogos, 230, 0, 2 * Math.PI);
     ctx.fill();
 
     // Faíscas brilhantes flutuantes na arena
-    ctx.fillStyle = 'rgba(241, 196, 15, 0.45)';
-    for (let i = 0; i < 20; i++) {
-        const px = 300 + (Math.random() - 0.5) * 380;
-        const py = yLogos + (Math.random() - 0.5) * 165;
+    ctx.fillStyle = isWin ? 'rgba(241, 196, 15, 0.60)' : 'rgba(241, 196, 15, 0.45)';
+    const sparkCount = isWin ? 28 : 20;
+    for (let i = 0; i < sparkCount; i++) {
+        const px = 300 + (Math.random() - 0.5) * 400;
+        const py = yLogos + (Math.random() - 0.5) * 175;
         const r = 1 + Math.random() * 2.5;
         ctx.beginPath();
-        ctx.arc(px, py, r, 0, 2*Math.PI);
+        ctx.arc(px, py, r, 0, 2 * Math.PI);
         ctx.fill();
     }
 
@@ -2935,10 +3090,10 @@ async function generateMatchCardUrl(config) {
     ctx.beginPath();
     ctx.rect(0, pitchY, 600, pitchHeight);
     ctx.clip();
-    
+
     const vpX = 300;
     const vpY = 380;
-    
+
     ctx.fillStyle = 'rgba(255, 255, 255, 0.015)';
     for (let i = -12; i <= 24; i += 2) {
         ctx.beginPath();
@@ -2955,26 +3110,30 @@ async function generateMatchCardUrl(config) {
     drawSmokePuff(ctx, 500, 480, 150);
     drawSmokePuff(ctx, 300, 520, 170);
 
-    // 5. Refletores acesos (Luz volumétrica volumosa e natural)
+    // 5. Refletores acesos (Luz volumétrica natural)
     drawHazySpotlight(ctx, 60, 50, 120);
     drawHazySpotlight(ctx, 540, 50, -120);
 
     // 6. Linha branca da grande área e Bola de Futebol no rodapé (com tamanho dinâmico)
-    const ballRadius = hasDeparture ? 65 : 75;
-    const ballY = hasDeparture ? 600 : 590;
-    
+    let ballRadius = hasDeparture ? 65 : 75;
+    let ballY = hasDeparture ? 600 : 590;
+    if (isScoreCard) {
+        ballRadius = hasScorers ? 56 : 64;
+        ballY = hasScorers ? 610 : 598;
+    }
+
     ctx.beginPath();
-    ctx.arc(300, ballY, 135, Math.PI, 2*Math.PI);
+    ctx.arc(300, ballY, 135, Math.PI, 2 * Math.PI);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.lineWidth = 3.5;
     ctx.stroke();
 
     drawCanvasSoccerBall(ctx, 300, ballY, ballRadius);
-    
+
     // Sujeira/Sombra na base da bola
     ctx.save();
     ctx.beginPath();
-    ctx.arc(300, ballY, ballRadius, 0, 2*Math.PI);
+    ctx.arc(300, ballY, ballRadius, 0, 2 * Math.PI);
     ctx.clip();
     const dirtGrad = ctx.createRadialGradient(300, ballY + 30, 0, 300, ballY + 30, ballRadius * 1.2);
     dirtGrad.addColorStop(0, 'rgba(20, 35, 25, 0.65)');
@@ -2982,51 +3141,45 @@ async function generateMatchCardUrl(config) {
     dirtGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = dirtGrad;
     ctx.beginPath();
-    ctx.arc(300, ballY, ballRadius, 0, 2*Math.PI);
+    ctx.arc(300, ballY, ballRadius, 0, 2 * Math.PI);
     ctx.fill();
     ctx.restore();
 
     // 7. Carregar e Desenhar Brasão Dona Catarina (Esquerda - Círculo Verde e Ouro como no site)
     const logoDonaCatarinaRaw = await loadCardImage('img/brasao.jpg?v=2');
-    const xDonaCatarina = 140;
-    const rLogos = 65; // Raio idêntico ao do site
+    const xDonaCatarina = isScoreCard ? 102 : 140;
 
     if (logoDonaCatarinaRaw) {
         ctx.save();
-        // Efeito de sombra projetada (Drop Shadow)
         ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
         ctx.shadowBlur = 18;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 8;
-        
-        // Desenha o círculo de fundo verde escuro oficial do clube
+
         ctx.beginPath();
-        ctx.arc(xDonaCatarina, yLogos, rLogos, 0, 2*Math.PI);
+        ctx.arc(xDonaCatarina, yLogos, rLogos, 0, 2 * Math.PI);
         ctx.fillStyle = '#093b1f';
         ctx.fill();
-        
-        // Recorta e desenha a imagem do brasão centralizada dentro do círculo verde
+
         ctx.save();
         ctx.clip();
         ctx.drawImage(logoDonaCatarinaRaw, xDonaCatarina - rLogos, yLogos - rLogos, rLogos * 2, rLogos * 2);
         ctx.restore();
-        
-        // Borda verde oficial ao redor do círculo
+
         ctx.strokeStyle = '#137547';
         ctx.lineWidth = 4.5;
         ctx.stroke();
-        
-        // Fio de ouro (dourado oficial)
+
         ctx.strokeStyle = '#f1c40f';
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.restore();
     }
 
-    // 8. Carregar e Desenhar Brasão do Adversário (Direita - Formato Redondo Simétrico ou Bruto com Sombra 3D)
+    // 8. Carregar e Desenhar Brasão do Adversário (Direita)
     const opponentLogoUrl = getOpponentLogoUrlForCard(config.opponent);
     const logoOpponentRaw = opponentLogoUrl ? await loadCardImage(opponentLogoUrl) : null;
-    const xOpponent = 460;
+    const xOpponent = isScoreCard ? 498 : 460;
 
     if (logoOpponentRaw) {
         ctx.save();
@@ -3034,149 +3187,289 @@ async function generateMatchCardUrl(config) {
         ctx.shadowBlur = 18;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 8;
-        
+
         const nameUpper = (config.opponent || '').toUpperCase();
         const needsCircularClip = nameUpper.includes('GRÁFICA') || nameUpper.includes('GRAFICA') || nameUpper.includes('FM') || nameUpper.includes('SÃO JOSÉ') || nameUpper.includes('SAO JOSE') || nameUpper.includes('SÃO JOÃO') || nameUpper.includes('SAO JOAO') || nameUpper.includes('SABOÓ') || nameUpper.includes('SABOO') || nameUpper === 'ECS' || nameUpper.includes('BEM BOLADO') || nameUpper.includes('VILLA ALLEGRO') || nameUpper === 'CAVA' || nameUpper.includes('RONDA') || nameUpper.includes('PANTERA') || nameUpper.includes('JARDIM EUROPA') || nameUpper.includes('EUROPA') || nameUpper.includes('PAULISTANO') || nameUpper.includes('METRALHA') || nameUpper.includes('BM F') || nameUpper === 'BM' || nameUpper.includes('PAPUDINHO');
 
         if (needsCircularClip) {
-            // Círculo de fundo branco para oponente
             ctx.beginPath();
-            ctx.arc(xOpponent, yLogos, rLogos, 0, 2*Math.PI);
+            ctx.arc(xOpponent, yLogos, rLogos, 0, 2 * Math.PI);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
-            
+
             ctx.save();
             ctx.clip();
             ctx.drawImage(logoOpponentRaw, xOpponent - rLogos, yLogos - rLogos, rLogos * 2, rLogos * 2);
             ctx.restore();
-            
-            // Borda branca circular
+
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 4.5;
             ctx.stroke();
         } else {
-            // Desenha em formato natural/bruto (ex: Inimigos do Fim com a coroa de louros)
             const logoOpponent = makeBackgroundTransparent(logoOpponentRaw);
             ctx.drawImage(logoOpponent, xOpponent - rLogos, yLogos - rLogos, rLogos * 2, rLogos * 2);
         }
         ctx.restore();
     } else {
-        // Fallback redondo se não encontrar logo
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
         ctx.shadowBlur = 18;
         ctx.shadowOffsetY = 8;
         ctx.beginPath();
-        ctx.arc(xOpponent, yLogos, 62, 0, 2*Math.PI);
+        ctx.arc(xOpponent, yLogos, rLogos - 3, 0, 2 * Math.PI);
         ctx.fillStyle = '#1e293b';
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 4;
         ctx.stroke();
-        
+
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 32px Montserrat, sans-serif';
+        ctx.font = `bold ${isScoreCard ? 28 : 32}px Montserrat, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const initials = config.opponent.substring(0, 2).toUpperCase();
+        const initials = (config.opponent || 'AD').substring(0, 2).toUpperCase();
         ctx.fillText(initials, xOpponent, yLogos);
         ctx.restore();
     }
 
-    // 9. Desenha o "X" com efeito de pinceladas no centro (Brush X de pincel seco)
-    drawBrushX(ctx, 300, yLogos, 70);
+    // 9. Elemento Central: Placar Final (modo PLACAR) OU "X" com efeito de pinceladas (demais modos)
+    if (isScoreCard) {
+        // Cápsula metálica premium do placar entre os dois brasões
+        const capX = 178;
+        const capY = yLogos - 48;
+        const capW = 244;
+        const capH = 96;
+        const capBorder = isWin ? '#f1c40f' : '#21723c';
 
-    // 10. Título da Partida ("AMISTOSO", "CANCELADO", etc. com traço horizontal e estêncil grunge)
-    const isCardCancelled = config.type.toUpperCase().includes('CANCELAD');
-    const titleColor = isCardCancelled ? '#ef4444' : '#ffffff';
-    const lineColor = isCardCancelled ? '#dc2626' : '#1b7843';
-    drawGrungeText(ctx, config.type.toUpperCase(), 300, 35, isCardCancelled ? 'italic bold 64px Impact, Arial Black, sans-serif' : 'italic bold 76px Impact, Arial Black, sans-serif', titleColor, '#111613', 8);
+        drawPremiumRoundedRect(ctx, capX, capY, capW, capH, 14, 'rgba(6, 18, 11, 0.94)', capBorder, 'rgba(0,0,0,0.8)', 16, 6);
 
-    // Linha horizontal abaixo do título
-    ctx.fillStyle = lineColor;
-    ctx.fillRect(100, 122, 400, 4);
-
-    // Fonte de Alta Legibilidade e Contraste para os dados (Sem Itálico comprimido)
-    const bannerFont = 'bold 20px Montserrat, Arial, sans-serif';
-    const textHighlightColor = '#f1c40f'; // Dourado oficial do clube para destaque máximo
-
-    // 11. Faixa de DATA (Pílula com Borda Verde, divisor vertical e Ícone do Calendário)
-    const dateText = config.date.toUpperCase();
-    const dateY = yStart;
-    drawPremiumRoundedRect(ctx, 40, dateY, 520, 48, 8, '#09120c', '#21723c', 'rgba(0,0,0,0.5)', 8, 3);
-    
-    // Divisor vertical verde
-    ctx.strokeStyle = '#21723c';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(100, dateY);
-    ctx.lineTo(100, dateY + 48);
-    ctx.stroke();
-
-    // Desenha o ícone
-    drawCalendarIcon(ctx, 58, dateY + 12, 24, 24);
-    
-    // Texto com a data destacada em dourado
-    drawColoredText(ctx, dateText, 115, dateY + 24, bannerFont, '#ffffff', textHighlightColor);
-
-    // 12. Faixa de LOCAL E HORA (Pílula com Borda Verde, divisor vertical e Ícone do Campo)
-    const localText = config.location.toUpperCase();
-    const localY = yStart + bannerGap;
-    drawPremiumRoundedRect(ctx, 40, localY, 520, 48, 8, '#09120c', '#21723c', 'rgba(0,0,0,0.5)', 8, 3);
-    
-    // Divisor vertical verde
-    ctx.beginPath();
-    ctx.moveTo(100, localY);
-    ctx.lineTo(100, localY + 48);
-    ctx.stroke();
-
-    // Desenha o ícone
-    drawPitchIcon(ctx, 56, localY + 14, 28, 20);
-    
-    // Texto do Local
-    drawColoredText(ctx, localText, 115, localY + 24, bannerFont, '#ffffff', textHighlightColor);
-
-    // 13. Faixa de PARTIDA / SAÍDA (Opcional - Apenas jogos fora de casa)
-    if (hasDeparture) {
-        const departureY = yStart + bannerGap * 2;
-        const departureText = `SAÍDA: ${config.departureLoc.toUpperCase()} ÀS ${config.departureTime.toUpperCase()}`;
-        drawPremiumRoundedRect(ctx, 40, departureY, 520, 48, 8, '#09120c', '#21723c', 'rgba(0,0,0,0.5)', 8, 3);
-        
-        // Divisor vertical verde
+        // Brilho de vidro suave na metade superior da cápsula
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(100, departureY);
-        ctx.lineTo(100, departureY + 48);
-        ctx.stroke();
+        ctx.moveTo(capX + 14, capY + 2);
+        ctx.lineTo(capX + capW - 14, capY + 2);
+        ctx.quadraticCurveTo(capX + capW - 2, capY + 2, capX + capW - 2, capY + 14);
+        ctx.lineTo(capX + capW - 2, capY + capH / 2);
+        ctx.lineTo(capX + 2, capY + capH / 2);
+        ctx.lineTo(capX + 2, capY + 14);
+        ctx.quadraticCurveTo(capX + 2, capY + 2, capX + 14, capY + 2);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.fill();
+        ctx.restore();
 
-        // Desenha o ícone do ônibus
-        drawBusIcon(ctx, 58, departureY + 12, 24, 24);
-        
-        // Texto de Partida
-        drawColoredText(ctx, departureText, 115, departureY + 24, bannerFont, '#ffffff', textHighlightColor);
+        // Números do placar
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+
+        const homeFontSize = homeScore >= 10 ? 50 : 62;
+        const awayFontSize = awayScore >= 10 ? 50 : 62;
+
+        // Gols Dona Catarina (esquerda)
+        ctx.font = `bold ${homeFontSize}px Impact, Arial Black, sans-serif`;
+        ctx.fillStyle = isWin ? '#f1c40f' : '#ffffff';
+        ctx.fillText(String(homeScore), 236, yLogos + 3);
+
+        // Separador "X" central
+        ctx.font = 'bold 28px Montserrat, Arial, sans-serif';
+        ctx.fillStyle = '#6cc04a';
+        ctx.fillText('X', 300, yLogos + 2);
+
+        // Gols Adversário (direita)
+        ctx.font = `bold ${awayFontSize}px Impact, Arial Black, sans-serif`;
+        ctx.fillStyle = isWin ? '#e2e8f0' : '#ffffff';
+        ctx.fillText(String(awayScore), 364, yLogos + 3);
+        ctx.restore();
+
+        // Nomes dos times logo abaixo dos brasões
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+        ctx.shadowBlur = 6;
+        drawFittedCenterText(ctx, 'DONA CATARINA', xDonaCatarina, yLogos + rLogos + 18, 158, 13, 10, 'bold', 'Montserrat, Arial, sans-serif', '#ffffff');
+        drawFittedCenterText(ctx, (config.opponent || '').toUpperCase(), xOpponent, yLogos + rLogos + 18, 166, 13, 10, 'bold', 'Montserrat, Arial, sans-serif', '#ffffff');
+        ctx.restore();
+    } else {
+        drawBrushX(ctx, 300, yLogos, 70);
     }
 
-    // 14. Faixa de CHAMADA / INFORMAÇÃO ("CONTAMOS COM A PRESENÇA DE TODOS" em duas linhas sobre pincelada verde)
-    const footerY = hasDeparture ? 485 : 460;
-    drawGreenBrushBackground(ctx, 60, footerY, 480, 62);
-    
+    // 10. Título da Partida ("FIM DE JOGO", "AMISTOSO", "CANCELADO", etc.)
+    const headerTitle = isScoreCard ? 'FIM DE JOGO' : typeUpper;
+    const titleColor = isCardCancelled ? '#ef4444' : '#ffffff';
+    const lineColor = isCardCancelled ? '#dc2626' : (isWin ? '#f1c40f' : '#1b7843');
+    const titleFont = isScoreCard
+        ? 'italic bold 68px Impact, Arial Black, sans-serif'
+        : (isCardCancelled ? 'italic bold 64px Impact, Arial Black, sans-serif' : 'italic bold 76px Impact, Arial Black, sans-serif');
+    const titleY = isScoreCard ? 24 : 35;
+
+    drawGrungeText(ctx, headerTitle, 300, titleY, titleFont, titleColor, '#111613', 8);
+
+    // Linha horizontal abaixo do título
+    const lineY = isScoreCard ? 104 : 122;
+    ctx.fillStyle = lineColor;
+    ctx.fillRect(100, lineY, 400, 4);
+
+    // Faixa de status do resultado abaixo da linha (apenas no card de placar)
+    if (isScoreCard) {
+        let pillLabel = 'PLACAR FINAL';
+        let pillW = 210;
+        let pillBg = '#091810';
+        let pillBorder = '#21723c';
+        let pillTextColor = '#cbd5e0';
+
+        if (isWin) {
+            pillLabel = '★  VITÓRIA DO DONA CATARINA  ★';
+            pillW = 326;
+            pillBg = '#092413';
+            pillBorder = '#f1c40f';
+            pillTextColor = '#f1c40f';
+        } else if (isDraw) {
+            pillLabel = 'EMPATE';
+            pillW = 160;
+            pillBg = '#0f1c16';
+            pillBorder = '#94a3b8';
+            pillTextColor = '#f1f5f9';
+        }
+
+        const pillX = 300 - pillW / 2;
+        const pillY = 118;
+        drawPremiumRoundedRect(ctx, pillX, pillY, pillW, 26, 13, pillBg, pillBorder, 'rgba(0,0,0,0.6)', 8, 2);
+        drawFittedCenterText(ctx, pillLabel, 300, pillY + 13, pillW - 20, 13, 10, 'bold', 'Montserrat, Arial, sans-serif', pillTextColor);
+    }
+
+    // Fonte e cor de destaque para as faixas de informação
+    const textHighlightColor = '#f1c40f';
+    const bannerBorderColor = isCardCancelled ? '#dc2626' : '#21723c';
+
+    // Helper local para desenhar uma faixa padronizada
+    const drawInfoBanner = (y, h, iconType, text, highlightPrefix = '') => {
+        drawPremiumRoundedRect(ctx, 40, y, 520, h, 8, '#09120c', bannerBorderColor, 'rgba(0,0,0,0.5)', 8, 3);
+
+        ctx.save();
+        ctx.strokeStyle = bannerBorderColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(100, y);
+        ctx.lineTo(100, y + h);
+        ctx.stroke();
+        ctx.restore();
+
+        const iconCenterY = y + h / 2;
+        if (iconType === 'calendar') {
+            drawCalendarIcon(ctx, 58, iconCenterY - 12, 24, 24);
+        } else if (iconType === 'pitch') {
+            drawPitchIcon(ctx, 56, iconCenterY - 10, 28, 20);
+        } else if (iconType === 'bus') {
+            drawBusIcon(ctx, 58, iconCenterY - 12, 24, 24);
+        } else if (iconType === 'ball') {
+            drawSoccerBallIcon(ctx, 70, iconCenterY, 11);
+        }
+
+        drawFittedColoredBannerText(ctx, text, 115, iconCenterY, 432, h <= 44 ? 17 : 20, 12, '#ffffff', textHighlightColor, highlightPrefix);
+    };
+
+    const dateText = (config.date || '').toUpperCase();
+    const localText = (config.location || '').toUpperCase();
+    let footerY = 460;
+    let footerH = 62;
+
+    if (isScoreCard) {
+        if (hasScorers) {
+            drawInfoBanner(324, 44, 'ball', `GOLS: ${scorersText.toUpperCase()}`, 'GOLS:');
+            drawInfoBanner(378, 44, 'calendar', dateText);
+            drawInfoBanner(432, 44, 'pitch', localText);
+            footerY = 488;
+            footerH = 56;
+        } else {
+            drawInfoBanner(336, 48, 'calendar', dateText);
+            drawInfoBanner(396, 48, 'pitch', localText);
+            footerY = 462;
+            footerH = 62;
+        }
+    } else {
+        const yStart = hasDeparture ? 315 : 335;
+        const bannerGap = 56;
+        drawInfoBanner(yStart, 48, 'calendar', dateText);
+        drawInfoBanner(yStart + bannerGap, 48, 'pitch', localText);
+
+        if (hasDeparture) {
+            const departureText = `SAÍDA: ${config.departureLoc.toUpperCase()} ÀS ${config.departureTime.toUpperCase()}`;
+            drawInfoBanner(yStart + bannerGap * 2, 48, 'bus', departureText);
+        }
+        footerY = hasDeparture ? 485 : 460;
+        footerH = 62;
+    }
+
+    // 14. Faixa de Rodapé sobre pincelada estilizada
+    const rawFooter = (config.footer || '').trim().toUpperCase();
+    drawCustomBrushBackground(ctx, 60, footerY, 480, footerH, isCardCancelled);
+
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
     ctx.shadowBlur = 4;
 
-    // Linha 1: CONTAMOS COM A
-    ctx.font = 'bold 17px Montserrat, Arial, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText("CONTAMOS COM A", 300, footerY + 17);
-    
-    // Linha 2: PRESENÇA DE TODOS
-    ctx.font = 'italic bold 26px Impact, Montserrat, sans-serif';
-    ctx.fillStyle = '#6cc04a';
-    ctx.fillText("PRESENÇA DE TODOS", 300, footerY + 43);
+    if (!isScoreCard && !isCardCancelled && (!rawFooter || rawFooter === 'CONTAMOS COM A PRESENÇA DE TODOS')) {
+        // Layout clássico em duas linhas para chamada de jogo
+        ctx.font = 'bold 17px Montserrat, Arial, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('CONTAMOS COM A', 300, footerY + 17);
+
+        ctx.font = 'italic bold 26px Impact, Montserrat, sans-serif';
+        ctx.fillStyle = '#6cc04a';
+        ctx.fillText('PRESENÇA DE TODOS', 300, footerY + 43);
+    } else {
+        // Mensagem dinâmica/personalizada (Placar Final, Jogo Cancelado ou texto customizado)
+        const footerDisplay = rawFooter || (isScoreCard ? getDefaultScoreFooter(homeScore, awayScore) : 'CONTAMOS COM A PRESENÇA DE TODOS');
+        const mainTextColor = isCardCancelled ? '#ffffff' : (isWin ? '#f1c40f' : '#ffffff');
+
+        // Se o texto tiver separador "!" ou "-" ou for longo, divide em duas linhas harmônicas
+        if (footerDisplay.length > 26 && (footerDisplay.includes('!') || footerDisplay.includes(' - '))) {
+            let line1 = '';
+            let line2 = '';
+            if (footerDisplay.includes(' - ')) {
+                const parts = footerDisplay.split(' - ');
+                line1 = parts[0].trim();
+                line2 = parts.slice(1).join(' - ').trim();
+            } else {
+                const idx = footerDisplay.indexOf('!');
+                line1 = footerDisplay.slice(0, idx + 1).trim();
+                line2 = footerDisplay.slice(idx + 1).trim();
+            }
+
+            if (line1 && line2) {
+                drawFittedCenterText(ctx, line1, 300, footerY + footerH * 0.30, 440, 17, 12, 'bold', 'Montserrat, Arial, sans-serif', '#ffffff');
+                drawFittedCenterText(ctx, line2, 300, footerY + footerH * 0.70, 440, 23, 14, 'italic bold', 'Impact, Montserrat, sans-serif', isCardCancelled ? '#fecaca' : (isWin ? '#f1c40f' : '#6cc04a'));
+            } else {
+                drawFittedCenterText(ctx, footerDisplay, 300, footerY + footerH / 2, 440, 24, 14, 'italic bold', 'Impact, Montserrat, sans-serif', mainTextColor);
+            }
+        } else {
+            drawFittedCenterText(ctx, footerDisplay, 300, footerY + footerH / 2, 440, 25, 14, 'italic bold', 'Impact, Montserrat, sans-serif', mainTextColor);
+        }
+    }
     ctx.restore();
 
     return canvas.toDataURL('image/png');
+}
+
+// Alterna visibilidade dos campos de placar e partida conforme o Tipo de Card selecionado
+function toggleCardTypeFields() {
+    const typeSelect = document.getElementById('card-type-input');
+    const scoreSection = document.getElementById('card-score-section');
+    const departureSection = document.getElementById('card-departure-section');
+    if (!typeSelect) return;
+
+    const isScore = typeSelect.value === 'PLACAR';
+    if (scoreSection) {
+        scoreSection.style.display = isScore ? 'block' : 'none';
+    }
+    if (departureSection) {
+        departureSection.style.display = isScore ? 'none' : '';
+    }
 }
 
 // Gerencia a abertura e dados do gerador de card
@@ -3184,41 +3477,52 @@ let currentCardMatchId = null;
 
 function openCardGenerator(match) {
     currentCardMatchId = match.id;
-    
+
     // Preenche os campos do formulário com os dados da partida
     document.getElementById('card-opponent-input').value = match.opponent;
     document.getElementById('card-date-input').value = getDayOfWeekAndDateString(match.date).toUpperCase();
     document.getElementById('card-time-input').value = match.time.toUpperCase().replace('ÀS ', '').replace('AS ', '');
     document.getElementById('card-location-input').value = match.location.replace(/ \((Nosso Campo|Fora)\)/g, '').toUpperCase();
     document.getElementById('card-footer-input').value = "CONTAMOS COM A PRESENÇA DE TODOS";
-    
+
+    // Preenche placar e limpa artilheiros
+    const homeScoreInput = document.getElementById('card-home-score-input');
+    const awayScoreInput = document.getElementById('card-away-score-input');
+    const scorersInput = document.getElementById('card-scorers-input');
+    if (homeScoreInput) homeScoreInput.value = match.homeScore !== undefined ? match.homeScore : 0;
+    if (awayScoreInput) awayScoreInput.value = match.awayScore !== undefined ? match.awayScore : 0;
+    if (scorersInput) scorersInput.value = '';
+
     // Exibe ou oculta campos de saída/partida com base no mando do jogo (Casa vs Fora)
     const departureLocInput = document.getElementById('card-departure-loc-input');
     const departureTimeInput = document.getElementById('card-departure-time-input');
-    
-    if (match.isHome) {
-        // Se for em casa, limpa e deixa vazio para não desenhar o banner
+
+    if (match.isHome || match.played) {
         if (departureLocInput) departureLocInput.value = '';
         if (departureTimeInput) departureTimeInput.value = '';
     } else {
-        // Se for fora de casa, sugere partida padrão
         if (departureLocInput) departureLocInput.value = 'BAR DO DONA CATARINA';
         if (departureTimeInput) departureTimeInput.value = subtractOneHour(match.time);
     }
-    
-    // Tenta adivinhar se é amistoso, campeonato ou cancelado com base no status do jogo
+
+    // Seleciona automaticamente o tipo de card com base no status do jogo
     const typeSelect = document.getElementById('card-type-input');
     if (match.status === 'cancelado' || match.cancelled) {
         typeSelect.value = "CANCELADO";
         if (match.cancelNote) {
-            document.getElementById('card-footer-input').value = `CANCELADO: ${match.cancelNote.toUpperCase()}`;
+            document.getElementById('card-footer-input').value = `CANCELADO - ${match.cancelNote.toUpperCase()}`;
         } else {
             document.getElementById('card-footer-input').value = "JOGO CANCELADO - COMUNICADO OFICIAL";
         }
+    } else if (match.played) {
+        typeSelect.value = "PLACAR";
+        document.getElementById('card-footer-input').value = getDefaultScoreFooter(match.homeScore, match.awayScore);
     } else {
-        typeSelect.value = "AMISTOSO"; // Default
+        typeSelect.value = "AMISTOSO";
     }
-    
+
+    toggleCardTypeFields();
+
     // Exibe o modal
     const modal = document.getElementById('card-generator-modal');
     if (modal) {
@@ -3234,11 +3538,15 @@ async function generateAndPreviewCard() {
     if (!previewImg) return;
 
     previewImg.src = ''; // Limpa enquanto gera
-    
+
     const dateVal = document.getElementById('card-date-input').value.toUpperCase();
     const timeVal = document.getElementById('card-time-input').value.toUpperCase();
-    const combinedDate = `${dateVal} ÀS ${timeVal}`;
-    
+    const combinedDate = timeVal ? `${dateVal} ÀS ${timeVal}` : dateVal;
+
+    const homeScoreInput = document.getElementById('card-home-score-input');
+    const awayScoreInput = document.getElementById('card-away-score-input');
+    const scorersInput = document.getElementById('card-scorers-input');
+
     const config = {
         type: document.getElementById('card-type-input').value,
         opponent: document.getElementById('card-opponent-input').value,
@@ -3246,7 +3554,10 @@ async function generateAndPreviewCard() {
         location: document.getElementById('card-location-input').value,
         footer: document.getElementById('card-footer-input').value,
         departureLoc: document.getElementById('card-departure-loc-input').value.trim(),
-        departureTime: document.getElementById('card-departure-time-input').value.trim()
+        departureTime: document.getElementById('card-departure-time-input').value.trim(),
+        homeScore: homeScoreInput ? homeScoreInput.value : 0,
+        awayScore: awayScoreInput ? awayScoreInput.value : 0,
+        scorers: scorersInput ? scorersInput.value.trim() : ''
     };
 
     try {
@@ -3264,12 +3575,52 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeBtn = document.getElementById('card-modal-close');
     const form = document.getElementById('card-generator-form');
     const downloadBtn = document.getElementById('btn-download-card');
+    const typeSelect = document.getElementById('card-type-input');
+    const homeScoreInput = document.getElementById('card-home-score-input');
+    const awayScoreInput = document.getElementById('card-away-score-input');
+    const footerInput = document.getElementById('card-footer-input');
+
+    const autoFooters = [
+        "CONTAMOS COM A PRESENÇA DE TODOS",
+        "GRANDE VITÓRIA! PARABÉNS RAPAZIADA!",
+        "EMPATE DISPUTADO! PARABÉNS PELA ENTREGA!",
+        "VALEU PELA ENTREGA, RAPAZIADA!",
+        "JOGO CANCELADO - COMUNICADO OFICIAL"
+    ];
+
+    if (typeSelect) {
+        typeSelect.addEventListener('change', () => {
+            toggleCardTypeFields();
+            if (footerInput && autoFooters.includes(footerInput.value.trim().toUpperCase())) {
+                if (typeSelect.value === 'PLACAR') {
+                    footerInput.value = getDefaultScoreFooter(homeScoreInput ? homeScoreInput.value : 0, awayScoreInput ? awayScoreInput.value : 0);
+                } else if (typeSelect.value === 'CANCELADO') {
+                    footerInput.value = "JOGO CANCELADO - COMUNICADO OFICIAL";
+                } else {
+                    footerInput.value = "CONTAMOS COM A PRESENÇA DE TODOS";
+                }
+            }
+            generateAndPreviewCard();
+        });
+    }
+
+    const onScoreChange = () => {
+        if (typeSelect && typeSelect.value === 'PLACAR') {
+            if (footerInput && autoFooters.includes(footerInput.value.trim().toUpperCase())) {
+                footerInput.value = getDefaultScoreFooter(homeScoreInput ? homeScoreInput.value : 0, awayScoreInput ? awayScoreInput.value : 0);
+            }
+            generateAndPreviewCard();
+        }
+    };
+
+    if (homeScoreInput) homeScoreInput.addEventListener('input', onScoreChange);
+    if (awayScoreInput) awayScoreInput.addEventListener('input', onScoreChange);
 
     if (closeBtn && modal) {
         closeBtn.addEventListener('click', () => {
             modal.classList.remove('active');
         });
-        
+
         // Fechar ao clicar fora do modal
         modal.addEventListener('click', (e) => {
             if (e.target === modal) {
@@ -3291,7 +3642,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (previewImg && previewImg.src) {
                 const link = document.createElement('a');
                 const opponentName = document.getElementById('card-opponent-input').value.replace(/\s+/g, '_');
-                link.download = `confronto_dona_catarina_x_${opponentName}.png`;
+                if (typeSelect && typeSelect.value === 'PLACAR') {
+                    const hs = homeScoreInput ? homeScoreInput.value : 0;
+                    const as = awayScoreInput ? awayScoreInput.value : 0;
+                    link.download = `placar_dona_catarina_${hs}x${as}_${opponentName}.png`;
+                } else {
+                    link.download = `confronto_dona_catarina_x_${opponentName}.png`;
+                }
                 link.href = previewImg.src;
                 link.click();
                 showToast('Card baixado com sucesso!');
