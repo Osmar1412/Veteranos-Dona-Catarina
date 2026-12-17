@@ -9,7 +9,7 @@
     <meta name="author" content="E.C. Vet. Dona Catarina">
     
     <!-- CSS Principal -->
-    <link rel="stylesheet" href="styles.css?v=18">
+    <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
@@ -102,6 +102,7 @@
                     <div class="info-card-icon">⚽</div>
                     <h3>Campo Próprio</h3>
                     <p>Mandamos nossos jogos no tradicional <strong>Campo da Cerim</strong>, estrutura mantida e cuidada com carinho pelo time.</p>
+                    <a href="#localizacao-campo" class="info-card-map-link">📍 Ver localização no mapa ↓</a>
                 </div>
                 <div class="info-card">
                     <div class="info-card-icon">📅</div>
@@ -112,6 +113,58 @@
                     <div class="info-card-icon">🤝</div>
                     <h3>Amizade & Respeito</h3>
                     <p>Equipe focada na união da comunidade, integração de atletas veteranos e fomento ao esporte na região.</p>
+                </div>
+            </div>
+
+            <!-- Localização do Campo (Como Chegar) -->
+            <div class="field-location-section" id="localizacao-campo">
+                <h2 class="section-title" style="font-size: 2.1rem; margin-bottom: 0.4rem;">Como Chegar ao Nosso Campo</h2>
+                <p class="section-subtitle">Facilite a chegada da sua equipe no dia do jogo utilizando o mapa ou abrindo a rota direto no <span>GPS</span>.</p>
+
+                <div class="field-location-card">
+                    <div class="field-location-details">
+                        <span class="location-badge">📍 CAMPO OFICIAL</span>
+                        <h3>Campo da Cerim</h3>
+                        <p class="location-address">Estrada Municipal Cerim — Bairro Dona Catarina<br>Mairinque / SP</p>
+
+                        <div class="location-coords">
+                            <div><strong>Coordenadas GPS:</strong> 23°25'31.1"S 47°14'06.4"W</div>
+                            <div><strong>Código Plus:</strong> HQF7+VXJ Mairinque, SP</div>
+                        </div>
+
+                        <div class="location-actions">
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=-23.425294,-47.235104" target="_blank" rel="noopener noreferrer" class="btn-map btn-map-google">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                                Traçar Rota no Google Maps
+                            </a>
+                            <a href="https://waze.com/ul?ll=-23.425294,-47.235104&navigate=yes" target="_blank" rel="noopener noreferrer" class="btn-map btn-map-waze">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                                </svg>
+                                Abrir no Waze
+                            </a>
+                            <button type="button" class="btn-map btn-map-copy" onclick="copyFieldLocation()">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                                Copiar Localização (WhatsApp)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="field-location-map">
+                        <iframe
+                            title="Localização do Campo da Cerim - E.C. Veteranos do Dona Catarina"
+                            src="https://maps.google.com/maps?q=-23.425294,-47.235104&z=17&hl=pt-BR&output=embed"
+                            loading="lazy"
+                            allowfullscreen
+                            referrerpolicy="no-referrer-when-downgrade">
+                        </iframe>
+                    </div>
                 </div>
             </div>
         </section>
@@ -241,7 +294,13 @@
                             <div class="contact-detail-icon">📍</div>
                             <div class="contact-detail-content">
                                 <h4>Localização do Campo</h4>
-                                <p>Campo da Cerim, Bairro Dona Catarina - Mairinque / SP</p>
+                                <p>Campo da Cerim — Estr. Municipal Cerim, Bairro Dona Catarina, Mairinque / SP</p>
+                                <p style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem;">GPS: 23°25'31.1"S 47°14'06.4"W • HQF7+VXJ</p>
+                                <div class="contact-location-links">
+                                    <a href="https://www.google.com/maps/dir/?api=1&destination=-23.425294,-47.235104" target="_blank" rel="noopener noreferrer" class="mini-map-btn google">Google Maps</a>
+                                    <a href="https://waze.com/ul?ll=-23.425294,-47.235104&navigate=yes" target="_blank" rel="noopener noreferrer" class="mini-map-btn waze">Waze</a>
+                                    <button type="button" class="mini-map-btn copy" onclick="copyFieldLocation()">Copiar Link</button>
+                                </div>
                             </div>
                         </div>
                         <div class="contact-detail-card">
@@ -258,6 +317,16 @@
                                 <p>Domingos, às 08:00h.</p>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="contact-map-embed">
+                        <iframe
+                            title="Mapa do Campo da Cerim - Mairinque SP"
+                            src="https://maps.google.com/maps?q=-23.425294,-47.235104&z=16&hl=pt-BR&output=embed"
+                            loading="lazy"
+                            allowfullscreen
+                            referrerpolicy="no-referrer-when-downgrade">
+                        </iframe>
                     </div>
                 </div>
 
@@ -636,7 +705,11 @@
         <hr class="footer-divider">
         <div class="footer-bottom">
             <p>&copy; 2026 E.C. Veteranos do Dona Catarina. Fundado em 14/04/1996. Todos os direitos reservados.</p>
-            <p style="margin-top: 0.5rem; font-size: 0.8rem; color: #4a5568;">Campo da Cerim, Bairro Dona Catarina - Mairinque / SP</p>
+            <p style="margin-top: 0.5rem; font-size: 0.85rem;">
+                <a href="https://www.google.com/maps/dir/?api=1&destination=-23.425294,-47.235104" target="_blank" rel="noopener noreferrer" class="footer-map-link">
+                    📍 Campo da Cerim, Estr. Municipal Cerim — Bairro Dona Catarina, Mairinque / SP (Como Chegar)
+                </a>
+            </p>
         </div>
     </footer>
 
@@ -770,6 +843,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
     <!-- Script Principal -->
-    <script src="app.js?v=36"></script>
+    <script src="app.js?v=37"></script>
 </body>
 </html>

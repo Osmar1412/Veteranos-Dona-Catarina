@@ -1025,6 +1025,41 @@ function renderSquad(filter = 'todos') {
 }
 
 /* ==========================================================================
+   LOCALIZAÇÃO DO CAMPO DA CERIM (GPS / MAPAS)
+   ========================================================================== */
+const FIELD_COORDS = '-23.425294,-47.235104';
+const FIELD_MAPS_DIR_URL = `https://www.google.com/maps/dir/?api=1&destination=${FIELD_COORDS}`;
+const FIELD_MAPS_SHARE_URL = `https://www.google.com/maps/search/?api=1&query=${FIELD_COORDS}`;
+const FIELD_WAZE_URL = `https://waze.com/ul?ll=${FIELD_COORDS}&navigate=yes`;
+
+function copyFieldLocation() {
+    const shareText = `Localização do Campo da Cerim (E.C. Vet. Dona Catarina - Mairinque/SP): ${FIELD_MAPS_SHARE_URL}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareText)
+            .then(() => showToast('Localização copiada! Cole no WhatsApp para enviar ao adversário.'))
+            .catch(() => fallbackCopyText(shareText));
+    } else {
+        fallbackCopyText(shareText);
+    }
+}
+
+function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+        document.execCommand('copy');
+        showToast('Localização copiada! Cole no WhatsApp para enviar ao adversário.');
+    } catch (e) {
+        showToast('Não foi possível copiar automaticamente. Use o botão Google Maps.', true);
+    }
+    document.body.removeChild(ta);
+}
+
+/* ==========================================================================
    PRÓXIMOS COMPROMISSOS (JOGOS)
    ========================================================================== */
 
@@ -1074,6 +1109,17 @@ function renderMatches() {
             `;
         }
 
+        const gpsLinksHtml = match.isHome ? `
+            <div class="match-card-gps-links">
+                <a href="${FIELD_MAPS_DIR_URL}" target="_blank" rel="noopener noreferrer" class="match-gps-btn google" title="Abrir rota no Google Maps">
+                    📍 Como Chegar (Maps)
+                </a>
+                <a href="${FIELD_WAZE_URL}" target="_blank" rel="noopener noreferrer" class="match-gps-btn waze" title="Abrir rota no Waze">
+                    🚗 Waze
+                </a>
+            </div>
+        ` : '';
+
         card.innerHTML = `
             <div class="match-header">
                 <span>DOMINGO - CAMPEONATO/AMISTOSO</span>
@@ -1107,6 +1153,7 @@ function renderMatches() {
                     </svg>
                     <span>${match.location}</span>
                 </div>
+                ${gpsLinksHtml}
             </div>
         `;
         matchesGrid.appendChild(card);
