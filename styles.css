@@ -2,6 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 
 :root {
+    color-scheme: dark;
     /* Cores extraídas e inspiradas no Brasão do E.C. Vet. Dona Catarina */
     --color-green-dark: #093b1f;
     --color-green-medium: #0e663a;
@@ -729,8 +730,8 @@ main {
 
 .form-control {
     width: 100%;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: var(--border-radius-sm);
     padding: 0.8rem 1rem;
     color: var(--color-white);
@@ -739,11 +740,45 @@ main {
     transition: var(--transition-smooth);
 }
 
+.form-control::placeholder {
+    color: #94a3b8;
+    opacity: 1;
+}
+
 .form-control:focus {
     outline: none;
     border-color: var(--color-green-light);
     background: rgba(255, 255, 255, 0.08);
-    box-shadow: 0 0 10px rgba(42, 157, 104, 0.2);
+    box-shadow: 0 0 10px rgba(42, 157, 104, 0.25);
+}
+
+/* Contraste alto para todos os campos de seleção (dropdowns) em todo o site */
+select,
+select.form-control {
+    background-color: #101c15;
+    color: #ffffff;
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+select:focus,
+select.form-control:focus {
+    background-color: #14241b;
+    color: #ffffff;
+}
+
+select option,
+select.form-control option {
+    background-color: #0e1913;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0.65rem;
+}
+
+select option:checked,
+select option:hover {
+    background-color: #137547;
+    color: #ffffff;
 }
 
 textarea.form-control {
