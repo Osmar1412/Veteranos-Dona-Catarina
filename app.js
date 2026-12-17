@@ -1531,15 +1531,36 @@ function initContactForm() {
         });
     }
 
+    // Controle dinâmico do mando da proposta (Nosso Campo vs Fora de Casa)
+    const venueSelect = document.getElementById('contact-venue-select');
+    const awayFieldsBox = document.getElementById('contact-away-fields');
+    const awayFieldNameInput = document.getElementById('contact-away-field-name');
+    const awayAddressInput = document.getElementById('contact-away-address');
+    const awayLocationInput = document.getElementById('contact-away-location');
+
+    function toggleAwayFields() {
+        if (!venueSelect || !awayFieldsBox) return;
+        const isAway = venueSelect.value === 'fora';
+        awayFieldsBox.style.display = isAway ? 'block' : 'none';
+        if (awayFieldNameInput) awayFieldNameInput.required = isAway;
+        if (awayAddressInput) awayAddressInput.required = isAway;
+    }
+
+    if (venueSelect) {
+        venueSelect.addEventListener('change', toggleAwayFields);
+        toggleAwayFields();
+    }
+
     contactForm.addEventListener('submit', (e) => {
         e.preventDefault();
 
-        const teamName = document.getElementById('contact-team').value;
-        const repName = document.getElementById('contact-rep').value;
-        const repPhone = document.getElementById('contact-phone').value;
+        const teamName = document.getElementById('contact-team').value.trim();
+        const repName = document.getElementById('contact-rep').value.trim();
+        const repPhone = document.getElementById('contact-phone').value.trim();
         const matchDate = document.getElementById('contact-date').value;
         const matchTime = document.getElementById('contact-time').value;
-        const message = document.getElementById('contact-message').value;
+        const message = document.getElementById('contact-message').value.trim();
+        const venueType = venueSelect ? venueSelect.value : 'nosso_campo';
 
         // Obtém o número de WhatsApp dinamicamente do select
         const select = document.getElementById('contact-target-select');
@@ -1549,11 +1570,30 @@ function initContactForm() {
         const parts = matchDate.split('-');
         const formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
 
-        const formattedText = `Olá! Sou o ${repName} do time *${teamName}*.\nGostaria de agendar um jogo amistoso com os *Veteranos do Dona Catarina*.\n\n` + 
-                              `📅 *Data Sugerida:* ${formattedDate} (Domingo)\n` +
-                              `⏰ *Horário:* ${matchTime}\n` +
-                              `📞 *Contato:* ${repPhone}\n\n` +
-                              `📝 *Recado:* ${message}`;
+        // Monta o bloco de local do jogo conforme a escolha (Nosso Campo ou Fora)
+        let venueText = `🏟️ *Local da Proposta:* Campo da Cerim (Nosso Campo - Mairinque/SP)\n`;
+        if (venueType === 'fora') {
+            const awayFieldName = awayFieldNameInput ? awayFieldNameInput.value.trim() : '';
+            const awayAddress = awayAddressInput ? awayAddressInput.value.trim() : '';
+            const awayLocation = awayLocationInput ? awayLocationInput.value.trim() : '';
+
+            venueText = `🏟️ *Local da Proposta:* Fora de Casa (Campo do Adversário)\n` +
+                        `⚽ *Nome do Campo:* ${awayFieldName}\n` +
+                        `📍 *Endereço:* ${awayAddress}\n`;
+            if (awayLocation) {
+                venueText += `🗺️ *Localização:* ${awayLocation}\n`;
+            }
+        }
+
+        let formattedText = `Olá! Sou o ${repName} do time *${teamName}*.\nGostaria de agendar um jogo amistoso com os *Veteranos do Dona Catarina*.\n\n` + 
+                            `📅 *Data Sugerida:* ${formattedDate} (Domingo)\n` +
+                            `⏰ *Horário:* ${matchTime}\n` +
+                            venueText +
+                            `📞 *Contato:* ${repPhone}`;
+
+        if (message) {
+            formattedText += `\n\n📝 *Recado:* ${message}`;
+        }
 
         const whatsappURL = `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${encodeURIComponent(formattedText)}`;
 
@@ -1564,6 +1604,7 @@ function initContactForm() {
         setTimeout(() => {
             window.open(whatsappURL, '_blank');
             contactForm.reset();
+            toggleAwayFields();
         }, 1500);
     });
 }

@@ -9,7 +9,7 @@
     <meta name="author" content="E.C. Vet. Dona Catarina">
     
     <!-- CSS Principal -->
-    <link rel="stylesheet" href="styles.css?v=19">
+    <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 
@@ -361,8 +361,34 @@
                             </div>
                         </div>
                         <div class="form-group">
+                            <label for="contact-venue-select">Onde será o jogo? *</label>
+                            <select id="contact-venue-select" class="form-control" required>
+                                <option value="nosso_campo">Em Nosso Campo (Campo da Cerim - Mairinque/SP)</option>
+                                <option value="fora">Fora de Casa (Campo do Adversário)</option>
+                            </select>
+                        </div>
+
+                        <!-- Campos exibidos apenas quando a proposta for para jogar Fora de Casa -->
+                        <div id="contact-away-fields" class="away-field-box" style="display: none;">
+                            <div class="away-field-box-title">📍 Dados do Campo Adversário</div>
+                            <div class="form-group">
+                                <label for="contact-away-field-name">Nome do Campo *</label>
+                                <input type="text" id="contact-away-field-name" class="form-control" placeholder="Ex: Campo do Vila / Estádio Municipal">
+                            </div>
+                            <div class="form-group">
+                                <label for="contact-away-address">Endereço Completo *</label>
+                                <input type="text" id="contact-away-address" class="form-control" placeholder="Ex: Rua das Flores, 123 - Bairro, Cidade / SP">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="contact-away-location">Localização (Link do Google Maps ou GPS)</label>
+                                <input type="text" id="contact-away-location" class="form-control" placeholder="Ex: https://maps.app.goo.gl/... ou coordenadas">
+                                <small class="away-field-hint">💡 Dica: no Google Maps, toque em <strong>Compartilhar</strong> → <strong>Copiar link</strong> e cole aqui para facilitar nossa chegada.</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
                             <label for="contact-message">Mensagem / Observações</label>
-                            <textarea id="contact-message" class="form-control" placeholder="Diga se o jogo é no Campo da Cerim ou em seu campo, regras do amistoso, etc."></textarea>
+                            <textarea id="contact-message" class="form-control" placeholder="Observações adicionais, regras do amistoso, cor do uniforme, etc."></textarea>
                         </div>
                         
                         <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
@@ -843,6 +869,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
     <!-- Script Principal -->
-    <script src="app.js?v=37"></script>
+    <script src="app.js?v=38"></script>
 </body>
 </html>

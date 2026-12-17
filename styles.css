@@ -2206,3 +2206,36 @@ footer {
         min-height: 270px;
     }
 }
+
+/* Campos condicionais de Jogo Fora de Casa (Agendar Jogo) */
+.away-field-box {
+    background: rgba(241, 196, 15, 0.06);
+    border: 1px dashed rgba(241, 196, 15, 0.45);
+    border-radius: var(--border-radius-sm);
+    padding: 1.15rem;
+    margin-bottom: 1.25rem;
+    animation: modalFadeIn 0.25s ease;
+}
+
+.away-field-box-title {
+    font-family: var(--font-heading);
+    font-size: 0.98rem;
+    color: var(--color-gold);
+    margin-bottom: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.away-field-box label {
+    color: #e2e8f0;
+}
+
+.away-field-hint {
+    display: block;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-top: 0.4rem;
+    line-height: 1.4;
+}
+
