@@ -1559,6 +1559,8 @@ function initContactForm() {
         const repPhone = document.getElementById('contact-phone').value.trim();
         const matchDate = document.getElementById('contact-date').value;
         const matchTime = document.getElementById('contact-time').value;
+        const uniformInput = document.getElementById('contact-uniform');
+        const uniformColors = uniformInput ? uniformInput.value.trim() : '';
         const message = document.getElementById('contact-message').value.trim();
         const venueType = venueSelect ? venueSelect.value : 'nosso_campo';
 
@@ -1585,10 +1587,13 @@ function initContactForm() {
             }
         }
 
+        const uniformText = uniformColors ? `👕 *Cores do Uniforme:* ${uniformColors}\n` : '';
+
         let formattedText = `Olá! Sou o ${repName} do time *${teamName}*.\nGostaria de agendar um jogo amistoso com os *Veteranos do Dona Catarina*.\n\n` + 
                             `📅 *Data Sugerida:* ${formattedDate} (Domingo)\n` +
                             `⏰ *Horário:* ${matchTime}\n` +
                             venueText +
+                            uniformText +
                             `📞 *Contato:* ${repPhone}`;
 
         if (message) {
