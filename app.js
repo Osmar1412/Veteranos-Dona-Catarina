@@ -237,6 +237,17 @@ const defaultMatches = [
         awayScore: 0
     },
     {
+        id: 28,
+        opponent: "União F.C. Mineirão",
+        date: "17/01/2027",
+        time: "08:00",
+        location: "Campo da Cerim (Nosso Campo)",
+        isHome: true,
+        played: false,
+        homeScore: 0,
+        awayScore: 0
+    },
+    {
         id: 21,
         opponent: "Atlético Extra F.C.",
         date: "24/01/2027",
@@ -353,7 +364,7 @@ function ensureRequiredMatches() {
     let changed = false;
 
     // Remove do array de excluídos caso tenha entrado por engano
-    deletedMatches = deletedMatches.filter(s => !s.includes('extra') && !s.includes('papaleguas') && !s.includes('papaléguas') && !s.includes('metralhas') && !s.includes('metralha') && !s.includes('irmaos') && !s.includes('irmãos') && !s.includes('real madri') && !s.includes('madri') && !s.includes('sorocabano') && !s.includes('paulistano') && !s.includes('bm f') && !s.includes('papudinho'));
+    deletedMatches = deletedMatches.filter(s => !s.includes('extra') && !s.includes('papaleguas') && !s.includes('papaléguas') && !s.includes('metralhas') && !s.includes('metralha') && !s.includes('irmaos') && !s.includes('irmãos') && !s.includes('real madri') && !s.includes('madri') && !s.includes('sorocabano') && !s.includes('paulistano') && !s.includes('bm f') && !s.includes('papudinho') && !s.includes('mineirao') && !s.includes('mineirão') && !s.includes('uniao') && !s.includes('união'));
     localStorage.setItem('vet_dona_catarina_deleted_matches', JSON.stringify(deletedMatches));
 
     // 0. Confronto 11/10/2026 às 08:30h - Em nosso campo contra Irmãos Metralhas F.C.
@@ -548,6 +559,34 @@ function ensureRequiredMatches() {
             matches[idx13] = papudinhosMatch;
         } else {
             matches.push(papudinhosMatch);
+        }
+        changed = true;
+    }
+
+    // 2.5 Confronto 17/01/2027 às 08:00h - Em nosso campo contra União F.C. Mineirão
+    const hasMineirao = matches.some(m => m.opponent && (m.opponent.toLowerCase().includes('mineirão') || m.opponent.toLowerCase().includes('mineirao') || m.opponent.toLowerCase().includes('união') || m.opponent.toLowerCase().includes('uniao')) && m.date === '17/01/2027');
+    if (!hasMineirao) {
+        const idx17 = matches.findIndex(m => m.date === '17/01/2027');
+        const mineiraoMatch = {
+            id: 28,
+            opponent: "União F.C. Mineirão",
+            date: "17/01/2027",
+            time: "08:00",
+            location: "Campo da Cerim (Nosso Campo)",
+            isHome: true,
+            played: false,
+            homeScore: 0,
+            awayScore: 0
+        };
+        if (idx17 !== -1) {
+            const oldMatch = matches[idx17];
+            if (oldMatch.opponent && !oldMatch.opponent.toLowerCase().includes('mineir') && !oldMatch.opponent.toLowerCase().includes('uni')) {
+                oldMatch.date = "14/03/2027";
+                matches.push(oldMatch);
+            }
+            matches[idx17] = mineiraoMatch;
+        } else {
+            matches.push(mineiraoMatch);
         }
         changed = true;
     }
@@ -2443,6 +2482,8 @@ function getOpponentLogoUrl(opponentName) {
         return "img/bm_fc.jpg";
     } else if (name.includes("papudinho") || name.includes("cabreúva") || name.includes("cabreuva")) {
         return "img/os_papudinhos.jpg";
+    } else if (name.includes("mineirão") || name.includes("mineirao") || name.includes("união") || name.includes("uniao")) {
+        return "img/uniao_mineirao.jpg";
     }
     return "";
 }
