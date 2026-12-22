@@ -382,7 +382,7 @@ function getCoachData() {
 }
 
 // Assegura que confrontos obrigatórios da agenda estejam presentes
-function ensureRequiredMatches() {
+function ensureRequiredMatches(syncToCloud = true) {
     let changed = false;
 
     // Remove do array de excluídos caso tenha entrado por engano
@@ -683,7 +683,42 @@ function ensureRequiredMatches() {
     }
 
     if (changed) {
-        saveMatches();
+        if (syncToCloud) {
+            saveMatches();
+        } else {
+            localStorage.setItem('vet_dona_catarina_matches', JSON.stringify(matches));
+        }
+    }
+}
+
+// ==========================================================================
+// CONFIGURAÇÃO DO FIREBASE (NUVEM) E CONTROLE DE VERSÃO
+// ==========================================================================
+const APP_VERSION = "43";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDogILsqobZ2vdtKBEB5N05RvXrd-fZFso",
+    authDomain: "veteranos-dona-catarina.firebaseapp.com",
+    databaseURL: "https://veteranos-dona-catarina-default-rtdb.firebaseio.com",
+    projectId: "veteranos-dona-catarina",
+    storageBucket: "veteranos-dona-catarina.firebasestorage.app",
+    messagingSenderId: "334749241707",
+    appId: "1:334749241707:web:b9b9a05d86a4a4ae69fc2e",
+    measurementId: "G-1VQJD0WRMS"
+};
+
+// Inicializar Firebase ANTES de qualquer operação que possa acessar db/useFirebase
+let db = null;
+let useFirebase = false;
+
+if (typeof firebase !== 'undefined' && firebaseConfig && firebaseConfig.databaseURL) {
+    try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+        useFirebase = true;
+        console.log("Firebase conectado e pronto para sincronizar em nuvem!");
+    } catch (e) {
+        console.error("Erro ao inicializar o Firebase:", e);
     }
 }
 
@@ -708,36 +743,26 @@ matches = matches.map(match => {
 if (needsSave) {
     localStorage.setItem('vet_dona_catarina_matches', JSON.stringify(matches));
 }
-ensureRequiredMatches();
+// Apenas atualiza o cache local na inicialização (sincronização na nuvem ocorre após leitura do Firebase)
+ensureRequiredMatches(false);
 
-// ==========================================================================
-// CONFIGURAÇÃO DO FIREBASE (NUVEM)
-// ==========================================================================
-// O usuário deve colar suas chaves do Firebase aqui para ativar a sincronização em nuvem.
-const firebaseConfig = {
-    apiKey: "AIzaSyDogILsqobZ2vdtKBEB5N05RvXrd-fZFso",
-    authDomain: "veteranos-dona-catarina.firebaseapp.com",
-    databaseURL: "https://veteranos-dona-catarina-default-rtdb.firebaseio.com",
-    projectId: "veteranos-dona-catarina",
-    storageBucket: "veteranos-dona-catarina.firebasestorage.app",
-    messagingSenderId: "334749241707",
-    appId: "1:334749241707:web:b9b9a05d86a4a4ae69fc2e",
-    measurementId: "G-1VQJD0WRMS"
-};
-
-// Inicializar Firebase
-let db = null;
-let useFirebase = false;
-
-if (typeof firebase !== 'undefined' && firebaseConfig && firebaseConfig.databaseURL) {
-    try {
-        firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-        useFirebase = true;
-        console.log("Firebase conectado e pronto para sincronizar em nuvem!");
-    } catch (e) {
-        console.error("Erro ao inicializar o Firebase:", e);
-    }
+// Verifica se há uma versão mais nova publicada no GitHub Pages e recarrega automaticamente uma única vez (sem precisar de F5)
+function checkForAppUpdate() {
+    if (window.location.protocol === 'file:') return;
+    fetch(`version.json?nocache=${Date.now()}`, { cache: 'no-store' })
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => {
+            if (data && data.version && String(data.version) !== String(APP_VERSION)) {
+                const reloadKey = 'vet_dona_catarina_reloaded_version';
+                if (sessionStorage.getItem(reloadKey) !== String(data.version)) {
+                    sessionStorage.setItem(reloadKey, String(data.version));
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('v', String(data.version));
+                    window.location.replace(url.toString());
+                }
+            }
+        })
+        .catch(() => {});
 }
 
 // Redimensiona e comprime uma foto usando Canvas para converter em Base64 leve (JPEG, qualidade 0.7, 150x150px)
@@ -803,6 +828,98 @@ function saveMatches() {
     }
 }
 
+// Renderiza todas as visões dependentes de partidas de uma vez
+function renderAllMatchViews() {
+    renderMatches();
+    renderCalendar2027();
+    renderHistory();
+    renderScoreboard();
+    renderAdminMatchesTable();
+}
+
+// Aplica lista de partidas recebida da nuvem (Firebase SDK ou REST), salva no cache local e atualiza a tela
+function applyCloudMatches(val, allowCloudWrite = true) {
+    if (val) {
+        const rawList = Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
+        matches = rawList.filter(m => {
+            if (!m) return false;
+            const sig = `${(m.opponent || '').toLowerCase().trim()}_${m.date || ''}`;
+            const oppSig = (m.opponent || '').toLowerCase().trim();
+            return !deletedMatches.includes(sig) && !deletedMatches.includes(oppSig);
+        });
+
+        // Assegura que o confronto contra Jardim Europa F.C. esteja em 20/09/2026 às 08:30h
+        const hasJardim = matches.some(m => m.opponent && m.opponent.toLowerCase().includes('jardim europa') && m.date === '20/09/2026');
+        if (!hasJardim) {
+            const idx20 = matches.findIndex(m => m.date === '20/09/2026');
+            const jardimMatch = {
+                id: 6,
+                opponent: "Jardim Europa F.C.",
+                date: "20/09/2026",
+                time: "08:30",
+                location: "Campo da Cerim (Nosso Campo)",
+                isHome: true,
+                played: false,
+                homeScore: 0,
+                awayScore: 0
+            };
+            if (idx20 !== -1) {
+                const oldMatch = matches[idx20];
+                if (oldMatch.opponent && !oldMatch.opponent.toLowerCase().includes('jardim europa')) {
+                    oldMatch.date = "20/12/2026";
+                    matches.push(oldMatch);
+                }
+                matches[idx20] = jardimMatch;
+            } else {
+                matches.push(jardimMatch);
+            }
+            if (allowCloudWrite) saveMatches();
+        }
+    } else {
+        matches = defaultMatches.filter(m => {
+            const sig = `${(m.opponent || '').toLowerCase().trim()}_${m.date || ''}`;
+            const oppSig = (m.opponent || '').toLowerCase().trim();
+            return !deletedMatches.includes(sig) && !deletedMatches.includes(oppSig);
+        });
+        if (allowCloudWrite && useFirebase && db) {
+            db.ref('matches').set(matches);
+        }
+    }
+
+    ensureRequiredMatches(allowCloudWrite);
+    localStorage.setItem('vet_dona_catarina_matches', JSON.stringify(matches));
+    renderAllMatchViews();
+}
+
+// Busca direta via HTTPS (sem cache) no Firebase para atualização imediata ao abrir o link ou voltar à aba
+function fetchFreshFirebaseSnapshot() {
+    if (!firebaseConfig || !firebaseConfig.databaseURL) return;
+    fetch(`${firebaseConfig.databaseURL}/.json?nocache=${Date.now()}`, { cache: 'no-store' })
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => {
+            if (!data || typeof data !== 'object') return;
+            if (Array.isArray(data.deleted_matches)) {
+                deletedMatches = data.deleted_matches;
+                localStorage.setItem('vet_dona_catarina_deleted_matches', JSON.stringify(deletedMatches));
+            }
+            if (data.players) {
+                players = Array.isArray(data.players) ? data.players.filter(Boolean) : Object.values(data.players).filter(Boolean);
+                localStorage.setItem('vet_dona_catarina_players', JSON.stringify(players));
+                renderSquad('todos');
+                renderAdminPlayersTable();
+            }
+            if (data.coach) {
+                coachName = typeof data.coach === 'string' ? data.coach : JSON.stringify(data.coach);
+                localStorage.setItem('vet_dona_catarina_coach', coachName);
+                renderSquad('todos');
+            }
+            if (data.matches) {
+                applyCloudMatches(data.matches, useFirebase && Boolean(db));
+            }
+        })
+        .catch(() => {});
+}
+
 // Inicializar aplicação
 document.addEventListener('DOMContentLoaded', () => {
     initNavigation();
@@ -813,12 +930,23 @@ document.addEventListener('DOMContentLoaded', () => {
     initMatchCarousel();
     initCalendar2027Controls();
 
+    // Verifica versão publicada no servidor (atualiza automaticamente caso o navegador tenha servido HTML antigo em cache)
+    checkForAppUpdate();
+
+    // Renderiza imediatamente com os dados mais recentes em cache local (evita tela travada ou desatualizada)
+    renderSquad('todos');
+    renderAllMatchViews();
+
+    // Dispara busca direta HTTPS sem cache para garantir dados 100% atualizados imediatamente ao abrir o link
+    fetchFreshFirebaseSnapshot();
+
     if (useFirebase && db) {
         // Escutar elenco em tempo real
         db.ref('players').on('value', (snapshot) => {
             const val = snapshot.val();
             if (val) {
-                players = val;
+                players = Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
+                localStorage.setItem('vet_dona_catarina_players', JSON.stringify(players));
             } else {
                 // Banco vazio, popular com dados padrão
                 players = defaultPlayers;
@@ -839,66 +967,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Escutar partidas em tempo real
         db.ref('matches').on('value', (snapshot) => {
-            const val = snapshot.val();
-            if (val) {
-                const rawMatches = Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
-                // Assegura que nenhum confronto excluído permaneça
-                matches = rawMatches.filter(m => {
-                    if (!m) return false;
-                    const sig = `${(m.opponent || '').toLowerCase().trim()}_${m.date || ''}`;
-                    const oppSig = (m.opponent || '').toLowerCase().trim();
-                    return !deletedMatches.includes(sig) && !deletedMatches.includes(oppSig);
-                });
-
-                // Assegura que o confronto contra Jardim Europa F.C. esteja no próximo domingo (20/09/2026) às 08:30h
-                const hasJardim = matches.some(m => m.opponent && m.opponent.toLowerCase().includes('jardim europa') && m.date === '20/09/2026');
-                if (!hasJardim) {
-                    const idx20 = matches.findIndex(m => m.date === '20/09/2026');
-                    const jardimMatch = {
-                        id: 6,
-                        opponent: "Jardim Europa F.C.",
-                        date: "20/09/2026",
-                        time: "08:30",
-                        location: "Campo da Cerim (Nosso Campo)",
-                        isHome: true,
-                        played: false,
-                        homeScore: 0,
-                        awayScore: 0
-                    };
-                    if (idx20 !== -1) {
-                        const oldMatch = matches[idx20];
-                        if (oldMatch.opponent && !oldMatch.opponent.toLowerCase().includes('jardim europa')) {
-                            oldMatch.date = "20/12/2026";
-                            matches.push(oldMatch);
-                        }
-                        matches[idx20] = jardimMatch;
-                    } else {
-                        matches.push(jardimMatch);
-                    }
-                    saveMatches();
-                }
-            } else {
-                // Banco vazio, popular com dados padrão exceto os excluídos
-                matches = defaultMatches.filter(m => {
-                    const sig = `${(m.opponent || '').toLowerCase().trim()}_${m.date || ''}`;
-                    const oppSig = (m.opponent || '').toLowerCase().trim();
-                    return !deletedMatches.includes(sig) && !deletedMatches.includes(oppSig);
-                });
-                db.ref('matches').set(matches);
-            }
-            ensureRequiredMatches();
-            renderMatches();
-            renderCalendar2027();
-            renderHistory();
-            renderScoreboard();
-            renderAdminMatchesTable();
+            applyCloudMatches(snapshot.val(), true);
         });
 
         // Escutar treinador em tempo real
         db.ref('coach').on('value', (snapshot) => {
             const val = snapshot.val();
             if (val) {
-                coachName = val;
+                coachName = typeof val === 'string' ? val : JSON.stringify(val);
+                localStorage.setItem('vet_dona_catarina_coach', coachName);
             } else {
                 coachName = "A definir";
                 db.ref('coach').set("A definir");
@@ -965,11 +1042,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 targetSelect.appendChild(opt);
             });
         }
-        renderSquad('todos');
-        renderMatches();
-        renderCalendar2027();
-        renderScoreboard();
-        renderHistory();
+    }
+});
+
+// Atualiza automaticamente ao retornar do cache do navegador (bfcache) ou ao voltar para a aba
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        checkForAppUpdate();
+        fetchFreshFirebaseSnapshot();
+    }
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        checkForAppUpdate();
+        fetchFreshFirebaseSnapshot();
     }
 });
 

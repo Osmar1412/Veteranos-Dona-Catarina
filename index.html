@@ -7,6 +7,9 @@
     <meta name="description" content="Site oficial do E.C. Veteranos do Dona Catarina. Confira nossa história fundada em 1996, consulte nosso elenco, próximos compromissos e agende jogos amistosos aos Domingos no Campo da Cerim.">
     <meta name="keywords" content="Veteranos Dona Catarina, Futebol Mairinque, Campo da Cerim, Futebol Veteranos, Agendar Amistoso, Cerim, Mairinque Futebol">
     <meta name="author" content="E.C. Vet. Dona Catarina">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     
     <!-- CSS Principal -->
     <link rel="stylesheet" href="styles.css?v=22">
@@ -76,24 +79,24 @@
 
             <!-- Placar do Último Confronto -->
             <div class="last-match-scoreboard" id="last-match-scoreboard">
-                <div class="scoreboard-title">Último Confronto (Domingo Passado)</div>
+                <div class="scoreboard-title">Último Confronto Realizado</div>
                 <div class="scoreboard-content">
                     <div class="score-team">
                         <img src="img/brasao.jpg?v=2" alt="Dona Catarina" class="score-team-logo" onerror="this.src='https://placehold.co/100x100/093b1f/ffffff?text=DC'">
                         <span class="score-team-name">Dona Catarina</span>
                     </div>
                     <div class="score-display">
-                        <span class="score-number" id="score-home">3</span>
+                        <span class="score-number" id="score-home">-</span>
                         <span class="score-divider">x</span>
-                        <span class="score-number" id="score-away">2</span>
+                        <span class="score-number" id="score-away">-</span>
                     </div>
                     <div class="score-team">
-                        <img src="img/granja_selecta.png" id="score-away-logo" alt="Adversário" class="score-team-logo" onerror="this.src='https://placehold.co/100x100/4a5568/ffffff?text=ADV'">
-                        <span class="score-team-name" id="score-away-name">Granja Selecta F.C.</span>
+                        <img src="https://placehold.co/100x100/1e293b/ffffff?text=..." id="score-away-logo" alt="Adversário" class="score-team-logo" onerror="this.src='https://placehold.co/100x100/4a5568/ffffff?text=ADV'">
+                        <span class="score-team-name" id="score-away-name">Carregando...</span>
                     </div>
                 </div>
                 <div class="scoreboard-footer">
-                    <span id="scoreboard-date">Domingo, 16/08/2026</span> • <span id="scoreboard-location">Campo da Cerim (Nosso Campo)</span>
+                    <span id="scoreboard-date">Atualizando placar...</span> • <span id="scoreboard-location">Campo da Cerim</span>
                 </div>
             </div>
 
@@ -949,6 +952,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
     <!-- Script Principal -->
-    <script src="app.js?v=42"></script>
+    <script src="app.js?v=43"></script>
 </body>
 </html>
