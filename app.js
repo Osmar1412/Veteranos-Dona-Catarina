@@ -323,6 +323,28 @@ const defaultMatches = [
         played: false,
         homeScore: 0,
         awayScore: 0
+    },
+    {
+        id: 29,
+        opponent: "E.C. Resenha Boituva",
+        date: "09/05/2027",
+        time: "08:00",
+        location: "Campo da Cerim (Nosso Campo)",
+        isHome: true,
+        played: false,
+        homeScore: 0,
+        awayScore: 0
+    },
+    {
+        id: 30,
+        opponent: "E.C. Resenha Boituva",
+        date: "08/08/2027",
+        time: "08:00",
+        location: "Campo do E.C. Resenha (Boituva)",
+        isHome: false,
+        played: false,
+        homeScore: 0,
+        awayScore: 0
     }
 ];
 
@@ -364,7 +386,7 @@ function ensureRequiredMatches() {
     let changed = false;
 
     // Remove do array de excluídos caso tenha entrado por engano
-    deletedMatches = deletedMatches.filter(s => !s.includes('extra') && !s.includes('papaleguas') && !s.includes('papaléguas') && !s.includes('metralhas') && !s.includes('metralha') && !s.includes('irmaos') && !s.includes('irmãos') && !s.includes('real madri') && !s.includes('madri') && !s.includes('sorocabano') && !s.includes('paulistano') && !s.includes('bm f') && !s.includes('papudinho') && !s.includes('mineirao') && !s.includes('mineirão') && !s.includes('uniao') && !s.includes('união'));
+    deletedMatches = deletedMatches.filter(s => !s.includes('extra') && !s.includes('papaleguas') && !s.includes('papaléguas') && !s.includes('metralhas') && !s.includes('metralha') && !s.includes('irmaos') && !s.includes('irmãos') && !s.includes('real madri') && !s.includes('madri') && !s.includes('sorocabano') && !s.includes('paulistano') && !s.includes('bm f') && !s.includes('papudinho') && !s.includes('mineirao') && !s.includes('mineirão') && !s.includes('uniao') && !s.includes('união') && !s.includes('resenha') && !s.includes('boituva'));
     localStorage.setItem('vet_dona_catarina_deleted_matches', JSON.stringify(deletedMatches));
 
     // 0. Confronto 11/10/2026 às 08:30h - Em nosso campo contra Irmãos Metralhas F.C.
@@ -610,6 +632,52 @@ function ensureRequiredMatches() {
             matches[idx24] = extraMatchJan;
         } else {
             matches.push(extraMatchJan);
+        }
+        changed = true;
+    }
+
+    // 3. Confronto 09/05/2027 - Em nosso campo contra E.C. Resenha Boituva
+    const hasResenhaMay = matches.some(m => m.opponent && (m.opponent.toLowerCase().includes('resenha') || m.opponent.toLowerCase().includes('boituva')) && m.date === '09/05/2027');
+    if (!hasResenhaMay) {
+        const idx0905 = matches.findIndex(m => m.date === '09/05/2027');
+        const resenhaMayMatch = {
+            id: 29,
+            opponent: "E.C. Resenha Boituva",
+            date: "09/05/2027",
+            time: "08:00",
+            location: "Campo da Cerim (Nosso Campo)",
+            isHome: true,
+            played: false,
+            homeScore: 0,
+            awayScore: 0
+        };
+        if (idx0905 !== -1) {
+            matches[idx0905] = resenhaMayMatch;
+        } else {
+            matches.push(resenhaMayMatch);
+        }
+        changed = true;
+    }
+
+    // 4. Confronto 08/08/2027 - Fora de casa contra E.C. Resenha Boituva
+    const hasResenhaAug = matches.some(m => m.opponent && (m.opponent.toLowerCase().includes('resenha') || m.opponent.toLowerCase().includes('boituva')) && m.date === '08/08/2027');
+    if (!hasResenhaAug) {
+        const idx0808 = matches.findIndex(m => m.date === '08/08/2027');
+        const resenhaAugMatch = {
+            id: 30,
+            opponent: "E.C. Resenha Boituva",
+            date: "08/08/2027",
+            time: "08:00",
+            location: "Campo do E.C. Resenha (Boituva)",
+            isHome: false,
+            played: false,
+            homeScore: 0,
+            awayScore: 0
+        };
+        if (idx0808 !== -1) {
+            matches[idx0808] = resenhaAugMatch;
+        } else {
+            matches.push(resenhaAugMatch);
         }
         changed = true;
     }
@@ -2489,6 +2557,8 @@ function getOpponentLogoUrl(opponentName) {
         return "img/os_papudinhos.jpg";
     } else if (name.includes("mineirão") || name.includes("mineirao") || name.includes("união") || name.includes("uniao")) {
         return "img/uniao_mineirao.jpg";
+    } else if (name.includes("resenha") || name.includes("boituva")) {
+        return "img/resenha_boituva.jpg";
     }
     return "";
 }
