@@ -743,6 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAdminForm();
     checkAdminAuthState();
     initMatchCarousel();
+    initCalendar2027Controls();
 
     if (useFirebase && db) {
         // Escutar elenco em tempo real
@@ -819,6 +820,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             ensureRequiredMatches();
             renderMatches();
+            renderCalendar2027();
             renderHistory();
             renderScoreboard();
             renderAdminMatchesTable();
@@ -897,6 +899,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         renderSquad('todos');
         renderMatches();
+        renderCalendar2027();
         renderScoreboard();
         renderHistory();
     }
@@ -1949,6 +1952,7 @@ function initAdminForm() {
 
             saveMatches();
             renderMatches();
+            renderCalendar2027();
             renderHistory();
             renderScoreboard();
             renderAdminMatchesTable();
@@ -2220,6 +2224,7 @@ async function deleteMatch(id, opponent) {
 
         saveMatches();
         renderMatches();
+        renderCalendar2027();
         renderHistory();
         renderScoreboard();
         renderAdminMatchesTable();
@@ -3792,3 +3797,355 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+/* ==========================================================================
+   CALENDÁRIO 2027 (DOMINGOS COM E SEM JOGOS EM TEMPO REAL)
+   ========================================================================== */
+
+let currentCal2027StatusFilter = 'todos';
+let currentCal2027MonthFilter = 'todos';
+
+const CAL_MONTH_NAMES = [
+    '',
+    'Janeiro', 'Fevereiro', 'Março', 'Abril',
+    'Maio', 'Junho', 'Julho', 'Agosto',
+    'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+];
+
+// Normaliza uma data DD/MM/AAAA para garantir comparação exata com zeros à esquerda
+function normalizeDateString(dateStr) {
+    if (!dateStr || typeof dateStr !== 'string') return '';
+    const parts = dateStr.trim().split('/');
+    if (parts.length !== 3) return dateStr.trim();
+    const d = parts[0].padStart(2, '0');
+    const m = parts[1].padStart(2, '0');
+    const y = parts[2].trim();
+    return `${d}/${m}/${y}`;
+}
+
+// Gera todos os 52 Domingos do ano de 2027 agrupados por mês (1 a 12)
+function getSundaysOf2027ByMonth() {
+    const byMonth = {};
+    for (let m = 1; m <= 12; m++) {
+        byMonth[m] = [];
+    }
+
+    const cursor = new Date(2027, 0, 1, 12, 0, 0);
+    while (cursor.getFullYear() === 2027) {
+        if (cursor.getDay() === 0) {
+            const day = cursor.getDate();
+            const month = cursor.getMonth() + 1;
+            const dd = String(day).padStart(2, '0');
+            const mm = String(month).padStart(2, '0');
+            byMonth[month].push({
+                day,
+                month,
+                dateStr: `${dd}/${mm}/2027`,
+                shortDate: `${dd}/${mm}`,
+                isoDate: `2027-${mm}-${dd}`,
+                dayLabel: 'DOM',
+                isExtraNonSunday: false
+            });
+        }
+        cursor.setDate(cursor.getDate() + 1);
+    }
+    return byMonth;
+}
+
+// Inicializa os botões de filtro de status e meses do Calendário 2027
+function initCalendar2027Controls() {
+    const statusButtons = document.querySelectorAll('.cal2027-status-btn');
+    statusButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentCal2027StatusFilter = btn.getAttribute('data-cal-status') || 'todos';
+            statusButtons.forEach(b => b.classList.toggle('active', b === btn));
+            renderCalendar2027();
+        });
+    });
+
+    const monthButtons = document.querySelectorAll('.cal2027-month-btn');
+    monthButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentCal2027MonthFilter = btn.getAttribute('data-cal-month') || 'todos';
+            monthButtons.forEach(b => b.classList.toggle('active', b === btn));
+            renderCalendar2027();
+        });
+    });
+}
+
+// Abre a aba Agendar Jogo com a data do Domingo livre já pré-preenchida
+function scheduleMatchOnDate(isoDate, formattedDate) {
+    const scheduleNavBtn = document.querySelector('.nav-btn[data-tab="agendamento"]');
+    if (scheduleNavBtn) {
+        scheduleNavBtn.click();
+    }
+    const dateInput = document.getElementById('contact-date');
+    if (dateInput) {
+        dateInput.value = isoDate;
+        setTimeout(() => {
+            dateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 150);
+    }
+    showToast(`Domingo ${formattedDate} selecionado! Preencha os dados para propor o desafio.`);
+}
+
+// Renderiza o Calendário 2027 completo sincronizado com a lista atual de confrontos (matches)
+function renderCalendar2027() {
+    const container = document.getElementById('cal2027-months-container');
+    if (!container) return;
+
+    const sundaysByMonth = getSundaysOf2027ByMonth();
+
+    // Mapeia todos os jogos cadastrados em 2027 por data normalizada DD/MM/2027
+    const matchesByDate = {};
+    const extraDates = [];
+
+    (matches || []).forEach(m => {
+        if (!m || !m.date) return;
+        const normDate = normalizeDateString(m.date);
+        if (!normDate.endsWith('/2027')) return;
+
+        if (!matchesByDate[normDate]) {
+            matchesByDate[normDate] = [];
+        }
+        matchesByDate[normDate].push(m);
+
+        // Verifica se a data está entre os domingos; caso seja feriado/outro dia, registra também
+        const parts = normDate.split('/');
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        if (month >= 1 && month <= 12) {
+            const existsInSundays = sundaysByMonth[month].some(s => s.dateStr === normDate);
+            if (!existsInSundays && !extraDates.includes(normDate)) {
+                extraDates.push(normDate);
+                const dt = new Date(2027, month - 1, day, 12, 0, 0);
+                const shortDays = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+                sundaysByMonth[month].push({
+                    day,
+                    month,
+                    dateStr: normDate,
+                    shortDate: `${parts[0]}/${parts[1]}`,
+                    isoDate: `2027-${parts[1]}-${parts[0]}`,
+                    dayLabel: shortDays[isNaN(dt.getDay()) ? 0 : dt.getDay()],
+                    isExtraNonSunday: true
+                });
+                sundaysByMonth[month].sort((a, b) => a.day - b.day);
+            }
+        }
+    });
+
+    // Calcula estatísticas globais dos domingos de 2027
+    let totalSundays = 0;
+    let bookedSundays = 0;
+    let freeSundays = 0;
+
+    for (let m = 1; m <= 12; m++) {
+        sundaysByMonth[m].forEach(slot => {
+            if (slot.isExtraNonSunday) return;
+            totalSundays++;
+            const slotMatches = matchesByDate[slot.dateStr] || [];
+            const hasActiveMatch = slotMatches.some(mt => mt.status !== 'cancelado' && !mt.cancelled);
+            if (hasActiveMatch) {
+                bookedSundays++;
+            } else {
+                freeSundays++;
+            }
+        });
+    }
+
+    const totalEl = document.getElementById('cal2027-total-count');
+    const bookedEl = document.getElementById('cal2027-booked-count');
+    const freeEl = document.getElementById('cal2027-free-count');
+    if (totalEl) totalEl.textContent = totalSundays;
+    if (bookedEl) bookedEl.textContent = bookedSundays;
+    if (freeEl) freeEl.textContent = freeSundays;
+
+    // Renderiza meses filtrados
+    container.innerHTML = '';
+    let renderedMonthsCount = 0;
+
+    for (let month = 1; month <= 12; month++) {
+        if (currentCal2027MonthFilter !== 'todos' && String(month) !== String(currentCal2027MonthFilter)) {
+            continue;
+        }
+
+        const monthSlots = sundaysByMonth[month];
+        let monthBooked = 0;
+        let monthFree = 0;
+
+        // Conta resumo do mês
+        monthSlots.forEach(slot => {
+            if (slot.isExtraNonSunday) return;
+            const slotMatches = matchesByDate[slot.dateStr] || [];
+            const hasActive = slotMatches.some(mt => mt.status !== 'cancelado' && !mt.cancelled);
+            if (hasActive) monthBooked++;
+            else monthFree++;
+        });
+
+        // Filtra slots conforme filtro de status ativo
+        const visibleSlots = monthSlots.filter(slot => {
+            const slotMatches = matchesByDate[slot.dateStr] || [];
+            const hasMatch = slotMatches.length > 0;
+            const hasActive = slotMatches.some(mt => mt.status !== 'cancelado' && !mt.cancelled);
+
+            if (currentCal2027StatusFilter === 'livre') {
+                return !slot.isExtraNonSunday && !hasActive;
+            }
+            if (currentCal2027StatusFilter === 'com_jogo') {
+                return hasMatch;
+            }
+            return true;
+        });
+
+        // Quando visualizando o ano inteiro com filtro ativo, oculta meses vazios
+        if (visibleSlots.length === 0 && currentCal2027MonthFilter === 'todos') {
+            continue;
+        }
+
+        renderedMonthsCount++;
+
+        const monthCard = document.createElement('div');
+        monthCard.className = 'cal2027-month-card';
+
+        const monthSummaryHtml = `
+            <div class="cal2027-month-badges">
+                ${monthBooked > 0 ? `<span class="cal2027-mini-badge booked">${monthBooked} ${monthBooked === 1 ? 'jogo' : 'jogos'}</span>` : ''}
+                <span class="cal2027-mini-badge free">${monthFree} ${monthFree === 1 ? 'livre' : 'livres'}</span>
+            </div>
+        `;
+
+        let rowsHtml = '';
+
+        if (visibleSlots.length === 0) {
+            rowsHtml = `
+                <div class="cal2027-month-empty">
+                    Nenhuma data neste mês corresponde ao filtro selecionado.
+                </div>
+            `;
+        } else {
+            visibleSlots.forEach(slot => {
+                const slotMatches = matchesByDate[slot.dateStr] || [];
+
+                if (slotMatches.length === 0) {
+                    // Domingo LIVRE (sem jogo)
+                    rowsHtml += `
+                        <div class="cal2027-sunday-row status-free">
+                            <div class="cal2027-date-pill free">
+                                <span class="cal2027-day-tag">${slot.dayLabel}</span>
+                                <span class="cal2027-day-num">${slot.shortDate}</span>
+                            </div>
+                            <div class="cal2027-slot-info">
+                                <div class="cal2027-free-title">🟢 DATA LIVRE — SEM JOGO</div>
+                                <div class="cal2027-slot-sub">Domingo disponível para agendar amistoso</div>
+                            </div>
+                            <div class="cal2027-slot-action">
+                                <button type="button" class="cal2027-book-btn" onclick="scheduleMatchOnDate('${slot.isoDate}', '${slot.dateStr}')">
+                                    + Agendar
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Domingo COM JOGO (Agendado, Jogado ou Cancelado)
+                    slotMatches.forEach(match => {
+                        const isCancelled = match.status === 'cancelado' || match.cancelled;
+                        const isPlayed = !isCancelled && Boolean(match.played);
+                        const logoSrc = getOpponentLogoUrl(match.opponent);
+                        const logoHtml = logoSrc
+                            ? `<img src="${logoSrc}" alt="${match.opponent}" class="cal2027-opp-logo">`
+                            : `<div class="cal2027-opp-logo fallback">${(match.opponent || 'AD').substring(0, 2).toUpperCase()}</div>`;
+
+                        const mandoClass = match.isHome ? 'home' : 'away';
+                        const mandoText = match.isHome ? 'Casa' : 'Fora';
+
+                        if (isCancelled) {
+                            const reasonText = match.cancelNote ? `Motivo: ${match.cancelNote}` : match.location;
+                            rowsHtml += `
+                                <div class="cal2027-sunday-row status-cancelled">
+                                    <div class="cal2027-date-pill cancelled">
+                                        <span class="cal2027-day-tag">${slot.dayLabel}</span>
+                                        <span class="cal2027-day-num">${slot.shortDate}</span>
+                                    </div>
+                                    <div class="cal2027-slot-info with-logo">
+                                        ${logoHtml}
+                                        <div class="cal2027-match-text">
+                                            <div class="cal2027-opp-name">${match.opponent}</div>
+                                            <div class="cal2027-slot-sub">${reasonText}</div>
+                                        </div>
+                                    </div>
+                                    <div class="cal2027-slot-action">
+                                        <span class="cal2027-status-tag cancelled">CANCELADO</span>
+                                        <button type="button" class="cal2027-book-btn mini" onclick="scheduleMatchOnDate('${slot.isoDate}', '${slot.dateStr}')" title="Data liberada para novo confronto">
+                                            + Reagendar
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        } else if (isPlayed) {
+                            rowsHtml += `
+                                <div class="cal2027-sunday-row status-played">
+                                    <div class="cal2027-date-pill played">
+                                        <span class="cal2027-day-tag">${slot.dayLabel}</span>
+                                        <span class="cal2027-day-num">${slot.shortDate}</span>
+                                    </div>
+                                    <div class="cal2027-slot-info with-logo">
+                                        ${logoHtml}
+                                        <div class="cal2027-match-text">
+                                            <div class="cal2027-opp-name">Dona Catarina <span class="cal2027-score-inline">${match.homeScore} x ${match.awayScore}</span> ${match.opponent}</div>
+                                            <div class="cal2027-slot-sub">📍 ${match.location}</div>
+                                        </div>
+                                    </div>
+                                    <div class="cal2027-slot-action">
+                                        <span class="cal2027-status-tag played">✅ JOGADO</span>
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            // Agendado
+                            rowsHtml += `
+                                <div class="cal2027-sunday-row status-booked">
+                                    <div class="cal2027-date-pill booked">
+                                        <span class="cal2027-day-tag">${slot.dayLabel}</span>
+                                        <span class="cal2027-day-num">${slot.shortDate}</span>
+                                    </div>
+                                    <div class="cal2027-slot-info with-logo">
+                                        ${logoHtml}
+                                        <div class="cal2027-match-text">
+                                            <div class="cal2027-opp-name">vs ${match.opponent}</div>
+                                            <div class="cal2027-slot-sub">⏰ ${match.time}h • 📍 ${match.location}</div>
+                                        </div>
+                                    </div>
+                                    <div class="cal2027-slot-action">
+                                        <span class="cal2027-status-tag booked">🔒 MARCADO</span>
+                                        <span class="cal2027-mando-tag ${mandoClass}">${mandoText}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    });
+                }
+            });
+        }
+
+        monthCard.innerHTML = `
+            <div class="cal2027-month-header">
+                <h3>${CAL_MONTH_NAMES[month]} <span>2027</span></h3>
+                ${monthSummaryHtml}
+            </div>
+            <div class="cal2027-sundays-list">
+                ${rowsHtml}
+            </div>
+        `;
+
+        container.appendChild(monthCard);
+    }
+
+    if (renderedMonthsCount === 0) {
+        container.innerHTML = `
+            <div class="cal2027-global-empty">
+                Nenhum domingo encontrado para o filtro selecionado em 2027.
+            </div>
+        `;
+    }
+}
+

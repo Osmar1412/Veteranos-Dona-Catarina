@@ -9,7 +9,7 @@
     <meta name="author" content="E.C. Vet. Dona Catarina">
     
     <!-- CSS Principal -->
-    <link rel="stylesheet" href="styles.css?v=21">
+    <link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
 
@@ -33,6 +33,7 @@
                     <li><button class="nav-btn active" data-tab="home">Início</button></li>
                     <li><button class="nav-btn" data-tab="historia">História</button></li>
                     <li><button class="nav-btn" data-tab="compromissos">Próximos Jogos</button></li>
+                    <li><button class="nav-btn" data-tab="calendario2027">Calendário 2027</button></li>
                     <li><button class="nav-btn" data-tab="elenco">Elenco</button></li>
                     <li><button class="nav-btn" data-tab="agendamento">Agendar Jogo</button></li>
                     <li><button class="nav-btn" data-tab="admin" style="border: 1px solid rgba(255,255,255,0.15)">Admin</button></li>
@@ -224,6 +225,11 @@
         <section id="compromissos" class="tab-content">
             <h2 class="section-title">Próximos Compromissos</h2>
             <p class="section-subtitle">Confira a agenda das próximas partidas aos <span>Domingos</span> no Campo da Cerim ou fora.</p>
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <button type="button" class="btn-cal2027-shortcut" onclick="document.querySelector('[data-tab=calendario2027]').click()">
+                    📅 Ver Calendário Completo de 2027 (Domingos Livres e Agendados) →
+                </button>
+            </div>
             <div class="matches-carousel-wrapper">
                 <button type="button" class="carousel-nav-btn prev-btn" id="matches-prev-btn" aria-label="Partidas anteriores" title="Ver partidas anteriores">
                     <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -255,6 +261,67 @@
         </section>
 
         <!-- ==========================================
+             TAB: CALENDÁRIO 2027 (DOMINGOS LIVRES E AGENDADOS)
+             ========================================== -->
+        <section id="calendario2027" class="tab-content">
+            <h2 class="section-title">Calendário 2027</h2>
+            <p class="section-subtitle">Consulte todos os <span>Domingos de 2027</span> atualizados em tempo real — datas <span>livres</span> para agendar e confrontos já marcados.</p>
+
+            <!-- Resumo de Estatísticas -->
+            <div class="cal2027-stats-grid">
+                <div class="cal2027-stat-card total">
+                    <span class="cal2027-stat-number" id="cal2027-total-count">52</span>
+                    <span class="cal2027-stat-label">Domingos em 2027</span>
+                </div>
+                <div class="cal2027-stat-card occupied">
+                    <span class="cal2027-stat-number" id="cal2027-booked-count">0</span>
+                    <span class="cal2027-stat-label">Com Jogo Marcado</span>
+                </div>
+                <div class="cal2027-stat-card available">
+                    <span class="cal2027-stat-number" id="cal2027-free-count">52</span>
+                    <span class="cal2027-stat-label">Domingos Livres (Disponíveis)</span>
+                </div>
+            </div>
+
+            <!-- Legenda Explícita -->
+            <div class="cal2027-legend">
+                <span class="cal2027-legend-item"><span class="cal2027-dot free"></span> Domingo Livre (Sem Jogo — Disponível)</span>
+                <span class="cal2027-legend-item"><span class="cal2027-dot booked"></span> Confronto Agendado</span>
+                <span class="cal2027-legend-item"><span class="cal2027-dot played"></span> Jogo Realizado</span>
+                <span class="cal2027-legend-item"><span class="cal2027-dot cancelled"></span> Jogo Cancelado</span>
+            </div>
+
+            <!-- Filtros de Status e Meses -->
+            <div class="cal2027-controls">
+                <div class="cal2027-status-filters">
+                    <button type="button" class="filter-btn cal2027-status-btn active" data-cal-status="todos">Todos os Domingos</button>
+                    <button type="button" class="filter-btn cal2027-status-btn" data-cal-status="livre">🟢 Somente Livres</button>
+                    <button type="button" class="filter-btn cal2027-status-btn" data-cal-status="com_jogo">⚽ Somente Com Jogo</button>
+                </div>
+                <div class="cal2027-month-pills" id="cal2027-month-pills">
+                    <button type="button" class="cal2027-month-btn active" data-cal-month="todos">Ano Todo</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="1">Jan</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="2">Fev</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="3">Mar</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="4">Abr</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="5">Mai</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="6">Jun</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="7">Jul</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="8">Ago</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="9">Set</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="10">Out</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="11">Nov</button>
+                    <button type="button" class="cal2027-month-btn" data-cal-month="12">Dez</button>
+                </div>
+            </div>
+
+            <!-- Grade Dinâmica dos 12 Meses de 2027 -->
+            <div class="cal2027-months-container" id="cal2027-months-container">
+                <!-- Inserido dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- ==========================================
              TAB: ELENCO
              ========================================== -->
         <section id="elenco" class="tab-content">
@@ -281,6 +348,11 @@
         <section id="agendamento" class="tab-content">
             <h2 class="section-title">Agende um Jogo</h2>
             <p class="section-subtitle">Sua equipe quer enfrentar os <span>Veteranos do Dona Catarina</span>? Preencha o formulário para propor o amistoso aos Domingos.</p>
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <button type="button" class="btn-cal2027-shortcut" onclick="document.querySelector('[data-tab=calendario2027]').click()">
+                    📅 Conferir Domingos Livres no Calendário 2027 →
+                </button>
+            </div>
             
             <div class="contact-container">
                 <div class="contact-info-panel">
@@ -730,6 +802,7 @@
             <li><a href="#" data-tab="home">Início</a></li>
             <li><a href="#" data-tab="historia">História</a></li>
             <li><a href="#" data-tab="compromissos">Agenda</a></li>
+            <li><a href="#" data-tab="calendario2027">Calendário 2027</a></li>
             <li><a href="#" data-tab="elenco">Elenco</a></li>
             <li><a href="#" data-tab="agendamento">Agendar</a></li>
             <li><a href="#" data-tab="admin">Painel Admin</a></li>
@@ -875,6 +948,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
     <!-- Script Principal -->
-    <script src="app.js?v=40"></script>
+    <script src="app.js?v=41"></script>
 </body>
 </html>
